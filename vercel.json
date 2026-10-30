@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "name": "vvu-unified",
+  "builds": [
+    { "src": "build/web/**", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "/build/web/$1" }
+  ],
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "git": {
+    "deploymentEnabled": true
+  }
+}
