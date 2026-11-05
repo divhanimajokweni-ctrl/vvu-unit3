@@ -18,7 +18,10 @@
   gap: 6px;
   cursor: pointer;
   user-select: none;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
   min-height: 26px;
 }
 

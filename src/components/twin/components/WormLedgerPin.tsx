@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 // src/components/twin/components/WormLedgerPin.tsx — the WORM pin button
 // (authorized Option 1). Lives on the FRAME rail (never inside the
@@ -6,15 +6,11 @@
 // cluster, and deliberately OUT of the fixed lime toggle's corner (the
 // worklog reserves that corner — a second floating button there collides).
 
-import { useEffect, type RefObject } from 'react';
-import { useTwinWormPin } from '../hooks/useTwinWormPin';
-import './WormLedgerPin.css';
+import { useEffect, type RefObject } from "react";
+import { useTwinWormPin } from "../hooks/useTwinWormPin";
+import "./WormLedgerPin.css";
 
-export function WormLedgerPin({
-  iframeRef,
-}: {
-  iframeRef: RefObject<HTMLIFrameElement | null>;
-}) {
+export function WormLedgerPin({ iframeRef }: { iframeRef: RefObject<HTMLIFrameElement | null> }) {
   const { visible, toggle, attachTo } = useTwinWormPin();
 
   useEffect(() => {
@@ -30,15 +26,15 @@ export function WormLedgerPin({
       aria-pressed={visible}
       aria-label={
         visible
-          ? 'Hide WORM ledger strip in the twin artifact'
-          : 'Show WORM ledger strip in the twin artifact'
+          ? "Hide WORM ledger strip in the twin artifact"
+          : "Show WORM ledger strip in the twin artifact"
       }
-      title={visible ? 'Hide WORM ledger' : 'Show WORM ledger'}
+      title={visible ? "Hide WORM ledger" : "Show WORM ledger"}
       className="twin-worm-pin"
-      data-visible={visible ? '1' : '0'}
+      data-visible={visible ? "1" : "0"}
     >
       <span className="twin-worm-pin-dot" aria-hidden="true" />
-      WORM {visible ? 'ON' : 'OFF'}
+      WORM {visible ? "ON" : "OFF"}
     </button>
   );
 }

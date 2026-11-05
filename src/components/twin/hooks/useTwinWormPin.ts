@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 // src/components/twin/hooks/useTwinWormPin.ts — WORM ledger visibility pin
 // (authorized Option 1). Toggles the artifact's `#hud-bottom` WORM strip at
@@ -18,17 +18,17 @@
 //     contentDocument throws → silent no-op (never a crash, never a lie
 //     that the strip is hidden when we cannot know).
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from "react";
 
-const STORAGE_KEY = 'vvu.twin.worm.visible';
+const STORAGE_KEY = "vvu.twin.worm.visible";
 const DEFAULT_VISIBLE = true; // Option 1 (authorized): visible by default
 
 function readPin(): boolean {
-  if (typeof window === 'undefined') return DEFAULT_VISIBLE;
+  if (typeof window === "undefined") return DEFAULT_VISIBLE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === '0') return false;
-    if (raw === '1') return true;
+    if (raw === "0") return false;
+    if (raw === "1") return true;
     return DEFAULT_VISIBLE;
   } catch {
     return DEFAULT_VISIBLE;
@@ -37,7 +37,7 @@ function readPin(): boolean {
 
 function writePin(visible: boolean) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, visible ? '1' : '0');
+    window.localStorage.setItem(STORAGE_KEY, visible ? "1" : "0");
   } catch {
     /* storage blocked (private mode) — silent, non-fatal */
   }
@@ -52,10 +52,10 @@ function applyToFrame(iframe: HTMLIFrameElement | null, visible: boolean) {
     return; // cross-origin (future) — silent no-op
   }
   if (!doc) return;
-  const worm = doc.getElementById('hud-bottom');
+  const worm = doc.getElementById("hud-bottom");
   if (!worm) return;
-  worm.style.display = visible ? 'flex' : 'none';
-  doc.documentElement.dataset.wormVisible = visible ? '1' : '0';
+  worm.style.display = visible ? "flex" : "none";
+  doc.documentElement.dataset.wormVisible = visible ? "1" : "0";
 }
 
 export function useTwinWormPin() {
@@ -85,10 +85,10 @@ export function useTwinWormPin() {
       applyToFrame(iframe, visible);
       if (!iframe) return () => {};
       const onLoad = () => applyToFrame(iframe, visible);
-      iframe.addEventListener('load', onLoad);
-      return () => iframe.removeEventListener('load', onLoad);
+      iframe.addEventListener("load", onLoad);
+      return () => iframe.removeEventListener("load", onLoad);
     },
-    [visible]
+    [visible],
   );
 
   return { visible, toggle, show, hide, attachTo };
