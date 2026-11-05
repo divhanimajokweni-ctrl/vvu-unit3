@@ -197,7 +197,7 @@ export const SUPPORT_HONESTY: ReadonlyArray<{ layer: string; status: 'REAL' | 'D
   { layer: 'Contribution ledger rows (SQLite)', status: 'REAL', note: 'funding_contributions mirror table; LEDGER_LOCKED rows are immutable (no legal outgoing transition).' },
   { layer: 'WORM events on every transition', status: 'REAL', note: 'source SUPPORT · append-only hash chain, same ledger as the rest of the estate.' },
   { layer: 'Gateway webhook (PayFast / EFT / crypto)', status: 'LOCAL_REF', note: 'Operator-advanced simulation with HMAC-SHA256 signature demonstration — no real gateway keys exist.' },
-  { layer: 'GitHub Pages static front-end', status: 'DESIGN', note: 'Per v1.5.2 §6 — deploy path support.venturevisionubuntu.co.za (domain not yet registered).' },
+  { layer: 'GitHub Pages static front-end', status: 'DESIGN', note: 'Per v1.5.2 §6 — deploy path support.venturevisionubuntu.co.za (domain registered).' },
   { layer: 'WSS corridor (wss://api.venturevisionubuntu.co.za/v1/support/ws)', status: 'DESIGN', note: 'Production WebSocket event corridor per §2.' },
   { layer: 'Multi-tenant PostgreSQL + RLS', status: 'DESIGN', note: 'Production schema vvu-pis-db-schema-20260901.sql with tenant isolation policy.' },
   { layer: 'Mk-I funding target amount', status: 'LOCAL_REF', note: 'PROVISIONAL operator-editable target — not a supplier quote; only locked contributions count.' },

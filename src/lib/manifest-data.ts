@@ -222,7 +222,7 @@ export const MANIFEST_SECTIONS: readonly ManifestSection[] = [
       { id: 'L1', name: 'Operator admin devID', detail: 'mint TOTP', state: 'ready', meta: 'blocker: not minted — QR action' },
       { id: 'L2', name: 'Android bridge LIVE', detail: 'scan QR', state: 'ready', meta: 'blocker: no real phone artifacts' },
       { id: 'L3', name: 'Anchor target', detail: 'replace stub with Base calldata', state: 'ready', meta: 'blocker: STUBBED — /api/anchor/route.ts' },
-      { id: 'L4', name: 'Production domain', detail: 'HostAfrica API call', state: 'ready', meta: 'blocker: unregistered' },
+      { id: 'L4', name: 'Production domain', detail: 'HostAfrica API verified', state: 'proven', meta: 'venturevisionubuntu.co.za registered · active' },
       { id: 'L5', name: 'Vercel production', detail: 'promote deployment', state: 'ready', meta: 'blocker: preview only' },
       { id: 'L6', name: 'First paying customer', detail: 'send offer × 3', state: 'ready', meta: 'blocker: offer unsent' },
       { id: 'L7', name: 'Regulatory file', detail: 'hand to legal', state: 'ready', meta: 'blocker: review pending (FSCA/FIC)' },
@@ -236,7 +236,7 @@ export const MANIFEST_SECTIONS: readonly ManifestSection[] = [
     title: 'Blocked',
     subtitle: 'do not attempt until upstream resolves',
     items: [
-      { id: 'M1', name: 'Public canonical tags', detail: 'pre-step-1 hold', state: 'blocked', meta: 'domain unregistered — correctly held' },
+      { id: 'M1', name: 'Public canonical tags', detail: 'ready to tag', state: 'ready', meta: 'domain registered' },
       { id: 'M2', name: 'CityGisBench +358/−2 change', detail: 'already landed', state: 'blocked', meta: 'scope satisfied' },
       { id: 'M3', name: 'Cron 383376 recreate', detail: 'DO-NOT-RECREATE', state: 'blocked' },
       { id: 'M4', name: 'Evidence attachment', detail: 'user-side originals', state: 'blocked', meta: 'requires original files' },
@@ -255,7 +255,7 @@ export interface ShipStatus {
 
 export const SHIP_STATUS: readonly ShipStatus[] = [
   { label: 'Engineering', value: 'GREEN', tone: 'proven', sub: 'control plane exercised · receipts chained · bridges tested · validator refuses forgery' },
-  { label: 'Infrastructure', value: 'GREEN', tone: 'proven', sub: 'Vercel deployed · HostAfrica reachable · Obsidian installed' },
+  { label: 'Infrastructure', value: 'GREEN', tone: 'proven', sub: 'Vercel deployed · HostAfrica configured · Obsidian installed' },
   { label: 'Commercial', value: 'READY', tone: 'ready', sub: 'offer written · taxonomy mapped · pricing set' },
   { label: 'Go-Live', value: 'ONE ACTION', tone: 'ready', sub: 'afternoon + one email away' },
 ] as const;
