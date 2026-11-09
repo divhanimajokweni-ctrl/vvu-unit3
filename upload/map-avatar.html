@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>VVU · MAP + AVATAR</title>
+<script src="https://unpkg.com/maplibre-gl@3.3.1/dist/maplibre-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@3.3.1/dist/maplibre-gl.css" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+:root{
+  --bg:#050505;--panel:rgba(8,10,8,.92);--lime:#c8ff00;--sage:#8fb35a;
+  --ink:#9fae6a;--dim:#5a6a30;--mute:#222a10;
+  --mono:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--lime);font-family:var(--mono);font-size:11px;-webkit-font-smoothing:antialiased}
+
+/* ═══ MAP (full screen centre stage by default) ═══ */
+#map-view{position:absolute;inset:0;z-index:1}
+#map3d{position:absolute;inset:0}
+#map-view.pip{z-index:5;width:340px;height:240px;bottom:14px;right:14px;border:2px solid var(--lime);border-radius:6px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.85)}
+#map-view.pip #map3d{border-radius:4px}
+
+/* ═══ AVATAR (PIP by default, full on swap) ═══ */
+#avatar-view{position:absolute;inset:0;z-index:2;display:none;background:#07090a}
+#avatar-view.active{display:block}
+#avatar-view.pip{display:block;z-index:5;width:340px;height:240px;bottom:14px;right:14px;border:2px solid var(--lime);border-radius:6px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.85)}
+#avatar-stage{position:absolute;inset:0}
+#avatar-stage canvas{display:block;width:100%;height:100%}
+.avatar-hud{position:absolute;bottom:0;left:0;right:0;padding:8px 10px;background:rgba(5,5,5,.88);border-top:1px solid rgba(200,255,0,.25)}
+#avatar-view.pip .avatar-hud{display:none}
+.vitals{display:flex;gap:6px}
+.vital{flex:1;text-align:center}
+.vital .num{font-size:16px;font-weight:700;color:var(--lime);font-variant-numeric:tabular-nums}
+.vital .lbl{font-size:7px;color:var(--dim);letter-spacing:.08em}
+#ecg{width:100%;height:36px;display:block;margin-top:4px;border:1px solid rgba(200,255,0,.2);border-radius:3px;background:#03050a}
+#avatar-view.pip #ecg{display:none}
+.avatar-label{position:absolute;top:6px;left:8px;font-size:8px;color:#000;background:var(--lime);padding:2px 6px;border-radius:2px;letter-spacing:.15em;font-weight:700;z-index:10}
+.fail-overlay{position:absolute;inset:0;background:rgba(5,5,5,.85);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.fail-overlay.active{display:flex}
+.fail-overlay .ft{color:var(--lime);font-size:14px;letter-spacing:4px;font-weight:700;text-shadow:0 0 16px rgba(200,255,0,.5);margin-bottom:4px}
+.fail-overlay .fs{color:var(--lime);opacity:.6;font-size:8px;letter-spacing:2px}
+
+/* ═══ MAP HUD OVERLAYS ═══ */
+.map-hud{position:absolute;z-index:10;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
+.map-hud.visible{opacity:1;transform:translateY(0);pointer-events:auto}
+.map-hud .panel-box{background:var(--panel);backdrop-filter:blur(20px);border:1px solid rgba(200,255,0,.2);border-radius:6px;padding:8px 10px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.map-hud .title{color:var(--lime);font-size:8px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;margin-bottom:5px}
+.map-hud .row{display:flex;justify-content:space-between;gap:10px;margin:2px 0;font-size:9px}
+.map-hud .lbl{color:var(--dim)}
+.map-hud .val{color:var(--lime);font-variant-numeric:tabular-nums}
+#sys02{top:50px;left:14px;width:200px}
+#nodes{bottom:50px;left:14px;width:200px}
+#fsm{bottom:50px;right:14px;width:200px}
+#map-view.pip ~ #fsm{display:none}
+#map-view.pip ~ #nodes{display:none}
+.nodeRow{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid rgba(200,255,0,.06);font-size:9px}
+.nodeRow:last-child{border-bottom:none}
+.nodeRow .id{color:var(--sage);font-weight:700}
+.nodeRow .v{color:var(--lime);font-variant-numeric:tabular-nums}
+.fsmbtn{background:rgba(255,255,255,.02);border:1px solid rgba(200,255,0,.3);color:var(--sage);padding:3px 7px;font-family:var(--mono);font-size:8px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s}
+.fsmbtn:hover{border-color:var(--lime);color:var(--lime);background:rgba(200,255,0,.06)}
+#leakBanner{position:absolute;top:50px;left:50%;z-index:12;background:rgba(5,5,5,.85);border:1px solid var(--lime);color:var(--lime);padding:6px 16px;font-size:10px;letter-spacing:.1em;font-weight:600;text-transform:uppercase;border-radius:6px;opacity:0;pointer-events:none;transform:translateX(-50%) translateY(-8px) scale(.94);transition:all .3s}
+#leakBanner.on{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+
+/* ═══ SWAP BUTTON ═══ */
+#swap-btn{position:absolute;z-index:20;bottom:265px;right:14px;width:40px;height:40px;background:var(--panel);border:2px solid var(--lime);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--lime);font-size:16px;transition:all .2s;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+#swap-btn:hover{background:rgba(200,255,0,.12);transform:scale(1.05)}
+#swap-btn svg{width:20px;height:20px}
+
+@media(max-width:768px){
+  #map-view.pip,#avatar-view.pip{width:200px;height:150px}
+  #swap-btn{bottom:175px;width:34px;height:34px}
+  #fsm{right:220px;width:160px}
+  .map-hud{font-size:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- MAP VIEW (full screen centre stage by default) -->
+<div id="map-view">
+  <div id="map3d"></div>
+
+  <div class="map-hud" id="sys02">
+    <div class="panel-box">
+      <div class="title">SYS.02 · GIS SPATIAL TRUTH</div>
+      <div class="row"><span class="lbl">MAP_SYNC</span><span class="val">TRUE</span></div>
+      <div class="row"><span class="lbl">DATA</span><span class="val">OPENFREEMAP</span></div>
+      <div class="row"><span class="lbl">GPS</span><span class="val" id="userCoords" style="font-size:8px">LOCATING...</span></div>
+      <div class="row"><span class="lbl">ZOOM</span><span class="val" id="mapZoom">15.5</span></div>
+    </div>
+  </div>
+
+  <div class="map-hud" id="nodes">
+    <div class="panel-box">
+      <div class="title">NODE ARRAY · N01–N06</div>
+      <div id="nodeList"></div>
+    </div>
+  </div>
+
+  <div class="map-hud" id="fsm">
+    <div class="panel-box">
+      <div class="title">FSM CONSOLE</div>
+      <div class="row"><span class="lbl">STATE</span><span class="val" id="fsmState">STEADY_LOCKED</span></div>
+      <div class="row"><span class="lbl">SINCE</span><span class="val" id="fsmSince">0:00</span></div>
+      <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:3px">
+        <button class="fsmbtn" data-cmd="CLICK">CLICK</button>
+        <button class="fsmbtn" data-cmd="CLEAR">CLEAR</button>
+        <button class="fsmbtn" data-cmd="WARN">WARN</button>
+        <button class="fsmbtn" data-cmd="RESET">RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="leakBanner">⚠ LEAK · N04 · DN300 · INTENSITY 0.67</div>
+</div>
+
+<!-- AVATAR VIEW (PIP by default, full on swap) -->
+<div id="avatar-view" class="pip">
+  <div class="avatar-label" id="avatarLabel">LIVE TWIN</div>
+  <div id="avatar-stage">
+    <div class="fail-overlay" id="avatarFail">
+      <div class="ft">SENSOR_ABSENT</div>
+      <div class="fs">FAIL-CLOSED · NO PRIMITIVES</div>
+    </div>
+  </div>
+  <div class="avatar-hud">
+    <div class="vitals">
+      <div class="vital"><div class="num" id="v-hr">77</div><div class="lbl">HR BPM</div></div>
+      <div class="vital"><div class="num" id="v-bp">130/74</div><div class="lbl">BP mmHg</div></div>
+      <div class="vital"><div class="num" id="v-hyd">0.85</div><div class="lbl">HYD</div></div>
+    </div>
+    <canvas id="ecg" width="500" height="72"></canvas>
+  </div>
+</div>
+
+<!-- SWAP BUTTON -->
+<button id="swap-btn" title="Swap PIP ↔ Main">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+  </svg>
+</button>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ═══════════════════════════════════════════════════════════════
+   WORM CHAIN + FSM
+   ═══════════════════════════════════════════════════════════════ */
+let fsmState = 'STEADY_STATE_LOCKED';
+let fsmSince = Date.now();
+const transitions = {
+  STEADY_STATE_LOCKED: {CLICK:'LEAK_ACTIVE', WARN:'WARN'},
+  LEAK_ACTIVE: {CLEAR:'STEADY_STATE_LOCKED', WARN:'WARN', RESET:'STEADY_STATE_LOCKED'},
+  WARN: {CLICK:'LEAK_ACTIVE', CLEAR:'STEADY_STATE_LOCKED', CRIT:'CRITICAL'},
+  CRITICAL: {RESET:'STEADY_STATE_LOCKED'},
+  FAIL_CLOSED: {RESET:'STEADY_STATE_LOCKED'}
+};
+function sendFsm(cmd){
+  const to = transitions[fsmState]?.[cmd];
+  if (!to){ addWorm('FSM_ERROR', 'ILLEGAL δ: ' + cmd); return false; }
+  fsmState = to; fsmSince = Date.now();
+  const el = document.getElementById('fsmState');
+  el.textContent = to;
+  document.getElementById('leakBanner').classList.toggle('on', fsmState === 'LEAK_ACTIVE');
+  addWorm('FSM_'+cmd+'_'+to.slice(0,8), 'δ '+cmd+' → '+to);
+  if (to === 'LEAK_ACTIVE'){ avatarHR = 128; addWorm('AVATAR_BIND', 'HR=128 (leak stress)'); }
+  if (to === 'STEADY_STATE_LOCKED'){ avatarHR = 77; }
+  if (to === 'CRITICAL' || to === 'FAIL_CLOSED'){ triggerFailClosed(); }
+  renderNodeList(); return true;
+}
+document.querySelectorAll('.fsmbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); sendFsm(b.dataset.cmd); showHUD(); }));
+
+const NODE_BASE = {N01:42.5, N02:58.3, N03:68.1, N04:42.5, N05:47.2, N06:3.82};
+function getNodeDisplay(id){
+  const base = NODE_BASE[id] || 0;
+  if (fsmState === 'FAIL_CLOSED' || fsmState === 'CRITICAL') return {val:'--', cls:''};
+  if (fsmState === 'LEAK_ACTIVE' && id === 'N04') return {val:(base*3.4).toFixed(1), cls:''};
+  return {val:base.toFixed(1), cls:''};
+}
+function renderNodeList(){
+  document.getElementById('nodeList').innerHTML =
+    ['N01','N02','N03','N04','N05','N06'].map(id => {
+      const d = getNodeDisplay(id);
+      return `<div class="nodeRow"><span class="id">${id}</span><span class="v">${d.val}</span></div>`;
+    }).join('');
+}
+renderNodeList();
+
+/* ═══════════════════════════════════════════════════════════════
+   HUD VISIBILITY
+   ═══════════════════════════════════════════════════════════════ */
+const hudEls = document.querySelectorAll('.map-hud'); let hideTimer = null;
+function showHUD(){
+  hudEls.forEach(el => el.classList.add('visible'));
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => hudEls.forEach(el => el.classList.remove('visible')), 5000);
+}
+document.getElementById('map-view').addEventListener('pointerdown', e => { if(!e.target.closest('button')) showHUD(); });
+showHUD();
+
+/* ═══════════════════════════════════════════════════════════════
+   MAPLIBRE (centre stage)
+   ═══════════════════════════════════════════════════════════════ */
+let userLng = 27.8500, userLat = -25.7500, map;
+function initMap(){ map = new maplibregl.Map({
+    container: 'map3d',
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: [userLng, userLat],
+    zoom: 15.5, pitch: 60, bearing: -20, antialias: true
+  });
+  map.on('load', () => {
+    addWorm('MAP_LOADED', 'OpenFreeMap online');
+    try {
+      map.addLayer({
+        id: 'buildings-3d', type: 'fill-extrusion',
+        source: 'openfreemap', 'source-layer': 'building', minzoom: 14,
+        paint: {
+          'fill-extrusion-color': '#0a0e09',
+          'fill-extrusion-height': ['coalesce', ['get','render_height'], 10],
+          'fill-extrusion-base': ['coalesce', ['get','render_min_height'], 0],
+          'fill-extrusion-opacity': 0.85
+        }
+      });
+    } catch(e){}
+    const el = document.createElement('div');
+    el.innerHTML = '<div style="width:12px;height:12px;background:#c8ff00;border-radius:50%;box-shadow:0 0 18px #c8ff00;border:2px solid #000;"></div>';
+    new maplibregl.Marker(el).setLngLat([userLng, userLat]).addTo(map);
+  });
+  map.on('move', () => {
+    const c = map.getCenter();
+    document.getElementById('userCoords').textContent = `${c.lat.toFixed(4)}°, ${c.lng.toFixed(4)}°`;
+    document.getElementById('mapZoom').textContent = map.getZoom().toFixed(1);
+  });
+}
+function requestLocation(){
+  // Initialize map immediately with default coords so the surface is never blank
+  initMap();
+  if (!navigator.geolocation){ addWorm('GEO_ERROR', 'No geolocation · using default'); return; }
+  // Async GPS update — does not block the initial render
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      userLat = p.coords.latitude; userLng = p.coords.longitude;
+      addWorm('GPS_LOCK', `${userLat.toFixed(4)}°, ${userLng.toFixed(4)}°`);
+      if (map){
+        map.flyTo({center:[userLng, userLat], zoom: 15.5, duration: 1500});
+      }
+    },
+    e => { addWorm('GEO_DENIED', e.message + ' · keeping default'); },
+    {enableHighAccuracy:true, timeout:5000, maximumAge:0}
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AVATAR (Lee Perry Smith head — photoreal PIP)
+   ═══════════════════════════════════════════════════════════════ */
+let avatarHR = 77, avatarHyd = 0.85, avatarFail = false;
+const avatarStage = document.getElementById('avatar-stage');
+const avatarRenderer = new THREE.WebGLRenderer({antialias: true});
+avatarRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+avatarRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+avatarRenderer.toneMappingExposure = 1.12;
+avatarRenderer.outputColorSpace = THREE.SRGBColorSpace;
+avatarStage.appendChild(avatarRenderer.domElement); const avatarScene = new THREE.Scene();
+avatarScene.background = new THREE.Color(0x07090a);
+const avatarCamera = new THREE.PerspectiveCamera(40, 1, 0.01, 200);
+avatarCamera.position.set(0.6, 0.25, 3.5);
+const avatarControls = new OrbitControls(avatarCamera, avatarRenderer.domElement);
+avatarControls.enableDamping = true; avatarControls.dampingFactor = 0.08;
+
+const aKey = new THREE.DirectionalLight(0xfff1e0, 2.6); aKey.position.set(2.6, 1.9, 3.2); avatarScene.add(aKey);
+const aRim = new THREE.DirectionalLight(0xc8ff00, 1.0); aRim.position.set(-3, 2.2, -2.6); avatarScene.add(aRim);
+avatarScene.add(new THREE.AmbientLight(0x223318, 0.55));
+
+try {
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+  const pmrem = new THREE.PMREMGenerator(avatarRenderer);
+  avatarScene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  addWorm('ENV', 'RoomEnvironment IBL bound'); } catch(e){ addWorm('ENV', 'IBL unavailable'); } const avatarRoot = new THREE.Group(); avatarScene.add(avatarRoot);
+const gltfLoader = new GLTFLoader();
+const HEAD_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/LeePerrySmith/';
+let avatarBaseMats = [];
+
+gltfLoader.load(HEAD_URL + 'LeePerrySmith.glb', gltf => {
+  const group = gltf.scene; let tris = 0;
+  group.traverse(o => {
+    if (o.isMesh){
+      tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+      avatarBaseMats.push(o.material);
+    }
+  });
+  avatarRoot.add(group);
+  frameAvatar(group);
+  addWorm('AVATAR_LOADED', 'LeePerrySmith · ' + Math.round(tris).toLocaleString() + ' tris');
+}, undefined, err => {
+  addWorm('AVATAR_FAIL', 'GLB load failed — fail-closed');
+  triggerFailClosed();
+});
+
+function frameAvatar(obj){
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const fov = avatarCamera.fov * Math.PI / 180;
+  const dist = (maxDim/2) / Math.tan(fov/2) * 1.35;
+  avatarCamera.near = dist/100; avatarCamera.far = dist*100; avatarCamera.updateProjectionMatrix();
+  avatarCamera.position.set(center.x + dist*0.22, center.y + dist*0.10, center.z + dist);
+  avatarControls.target.copy(center); avatarControls.update();
+}
+
+function fitAvatar(){
+  const w = avatarStage.clientWidth, h = avatarStage.clientHeight;
+  if (w > 0 && h > 0){
+    avatarRenderer.setSize(w, h, false);
+    avatarCamera.aspect = w/h; avatarCamera.updateProjectionMatrix();
+  }
+}
+new ResizeObserver(fitAvatar).observe(avatarStage); fitAvatar();
+requestAnimationFrame(() => setTimeout(fitAvatar, 60));
+
+function tickAvatar(){
+  if (avatarFail) return;
+  avatarHR = Math.max(45, Math.min(148, avatarHR + Math.round((Math.random() - 0.48) * 10)));
+  avatarHyd = Math.max(0.2, Math.min(1.0, avatarHyd + (Math.random() - 0.5) * 0.05));
+  document.getElementById('v-hr').textContent = avatarHR;
+  document.getElementById('v-bp').textContent = Math.round(106 + avatarHR*0.26 + Math.random()*5) + '/' + Math.round(62 + avatarHR*0.13 + Math.random()*4);
+  document.getElementById('v-hyd').textContent = avatarHyd.toFixed(2);
+  if (avatarHR > 120 && fsmState === 'STEADY_STATE_LOCKED'){ sendFsm('WARN'); }
+}
+setInterval(tickAvatar, 2000);
+
+// ECG phosphor sweep
+const ecg = document.getElementById('ecg'), ectx = ecg.getContext('2d');
+let sweepX = 0, beatPhase = 0;
+function pulseWave(p){
+  if (p<0.06) return -Math.sin(p/0.06*Math.PI)*0.12;
+  if (p<0.10) return 0;
+  if (p<0.16) return Math.sin((p-0.10)/0.06*Math.PI)*0.18;
+  if (p<0.22) return 0;
+  if (p<0.26) return -((p-0.22)/0.04)*1.0;
+  if (p<0.30) return -1.0 + ((p-0.26)/0.04)*2.2;
+  if (p<0.34) return 1.2 - ((p-0.30)/0.04)*1.9;
+  if (p<0.38) return -0.7 + ((p-0.34)/0.04)*0.7;
+  if (p<0.55) return Math.sin((p-0.38)/0.17*Math.PI)*0.28;
+  return 0;
+}
+function drawECG(){
+  if (avatarFail) return;
+  const w = ecg.width, h = ecg.height;
+  ectx.fillStyle = 'rgba(3,5,10,0.16)'; ectx.fillRect(0,0,w,h);
+  const pxPerSec = avatarHR/60 * 150;
+  sweepX = (sweepX + pxPerSec/60) % w;
+  beatPhase = (beatPhase + (avatarHR/60)/60) % 1;
+  const y = h*0.62 - pulseWave(beatPhase) * h * 0.5;
+  ectx.strokeStyle = '#c8ff00'; ectx.lineWidth = 1.5; ectx.beginPath();
+  ectx.moveTo(sweepX - 2, ectx._lastY === undefined ? y : ectx._lastY);
+  ectx.lineTo(sweepX, y); ectx.stroke(); ectx._lastY = y;
+  if (sweepX < 2) ectx._lastY = undefined;
+  requestAnimationFrame(drawECG);
+}
+drawECG();
+
+function triggerFailClosed(){
+  avatarFail = true;
+  document.getElementById('avatarFail').classList.add('active');
+  addWorm('FAIL_CLOSED', 'SENSOR_ABSENT · avatar halted');
+  fsmState = 'FAIL_CLOSED';
+  document.getElementById('fsmState').textContent = 'FAIL_CLOSED';
+  renderNodeList();
+}
+
+avatarRenderer.setAnimationLoop(() => { avatarControls.update(); avatarRenderer.render(avatarScene, avatarCamera); });
+
+/* ═══════════════════════════════════════════════════════════════
+   PIP SWAP LOGIC
+   ═══════════════════════════════════════════════════════════════ */
+const mapView = document.getElementById('map-view');
+const avatarView = document.getElementById('avatar-view');
+const swapBtn = document.getElementById('swap-btn');
+
+// Default: map = centre stage, avatar = PIP
+// After swap: avatar = centre stage, map = PIP
+let currentMain = 'map';
+
+function setMain(view){
+  if (view === 'map'){
+    mapView.classList.remove('pip');
+    avatarView.classList.add('pip');
+    avatarView.classList.remove('active');
+    currentMain = 'map';
+    addWorm('VIEW_SWAP', 'map=centre avatar=pip');
+  } else if (view === 'avatar'){
+    mapView.classList.add('pip');
+    avatarView.classList.remove('pip');
+    avatarView.classList.add('active');
+    currentMain = 'avatar';
+    addWorm('VIEW_SWAP', 'avatar=centre map=pip');
+  }
+  setTimeout(() => { fitAvatar(); if (map) map.resize(); }, 400);
+}
+
+swapBtn.onclick = () => setMain(currentMain === 'map' ? 'avatar' : 'map');
+
+// Initial state from URL parameter (?swap=avatar for HEALTH tab default)
+const params = new URLSearchParams(location.search);
+const initialSwap = params.get('swap');
+if (initialSwap === 'avatar') setMain('avatar');
+else setMain('map');
+
+/* ═══════════════════════════════════════════════════════════════
+   WORM TICKER (bubble to parent shell)
+   ═══════════════════════════════════════════════════════════════ */
+function hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h>>>0).toString(16).padStart(8,'0'); }
+function addWorm(event, details){
+  parent.postMessage({type:'worm', event, details: details || ''}, '*');
+}
+
+/* FSM clock */
+setInterval(() => {
+  const s = Math.floor((Date.now() - fsmSince)/1000);
+  document.getElementById('fsmSince').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}, 1000);
+
+/* Boot */
+addWorm('SURFACE_BOOT', 'map+avatar surface · PIP swap ready');
+addWorm('FSM_BOOT', 'STEADY_STATE_LOCKED');
+requestLocation();
+</script>
+</body>
+</html>
