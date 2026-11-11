@@ -1,0 +1,3 @@
+Folder_Module,Entity_ID,Sector,Timestamp_ISO,World_Clock_Tick,Source_Mode,Physical_Path_Or_Asset,Fidelity_Tier,Rule_Evaluated,Validation_Result,WORM_Receipt_Hash,Fail_Closed_Status
+visual_twin,ENT_VISUAL_TWIN_01,sector_1_urban,2026-11-10T17:00:00.000Z,100,$$SIM$$,/assets/visual_twin_component.glb,T2,RULE_FOLDER_DATA_TABLE_CONSTITUTION,PASS,bf0574d3007466937ce85d5e779656b58cb041c660be608fa03edec8ddac7fb9,NOMINAL
+visual_twin,ENT_VISUAL_TWIN_02,sector_1_urban,2026-11-10T17:00:00.010Z,101,$$SIM$$,/assets/visual_twin_sensor.glb,T2,RULE_SINGLE_WORLD_FAILCLOSED,PASS,520205b8170975720483a4cab1032bf7e7ac28fb6f4a7115e95beff8cc9e4659,NOMINAL

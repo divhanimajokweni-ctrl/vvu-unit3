@@ -1,0 +1,3 @@
+Folder_Module,Entity_ID,Sector,Timestamp_ISO,World_Clock_Tick,Source_Mode,Physical_Path_Or_Asset,Fidelity_Tier,Rule_Evaluated,Validation_Result,WORM_Receipt_Hash,Fail_Closed_Status
+01-map-avatar,ENT_01-MAP-AVATAR_01,sector_1_urban,2026-11-10T17:00:00.000Z,100,$$SIM$$,/assets/01-map-avatar_component.glb,T2,RULE_FOLDER_DATA_TABLE_CONSTITUTION,PASS,21eff21cf93f877c4db4c1c7ca15296f6314b67a4cf97c2373bee532884c10d2,NOMINAL
+01-map-avatar,ENT_01-MAP-AVATAR_02,sector_3_biomechanical,2026-11-10T17:00:00.010Z,101,$$SIM$$,/assets/01-map-avatar_sensor.glb,T2,RULE_SINGLE_WORLD_FAILCLOSED,PASS,3428820bf530bf1594f3381598e6e6eb776f8ccd3c3933abd6d1ff20efdba240,NOMINAL

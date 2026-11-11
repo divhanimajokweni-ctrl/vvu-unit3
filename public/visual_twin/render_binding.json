@@ -1,0 +1,50 @@
+{
+  "environment_id": "neave-wh3",
+  "tenant_id": "tenant_alpha",
+  "geometry_version": "wh3-scan-v7",
+  "geometry_hash": "0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "materials_version": "wh3-pbr-v3",
+  "materials_hash": "0xf4c9c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b856",
+  "lighting_version": "wh3-hdr-v2",
+  "lighting_hash": "0xa1b2c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b857",
+  "lighting_timestamp_epoch": 1799500000.0,
+  "max_lighting_stale_sec": 86400.0,
+  "fidelity": {
+    "environment_geometry": "T2",
+    "environment_materials": "T2",
+    "lighting": "T2",
+    "entity_body": "T1",
+    "entity_face": "T0",
+    "animation": "T1",
+    "shadows": "T1",
+    "post_processing": "T1"
+  },
+  "appearance_map": {
+    "person": {
+      "T0": { "asset_file": "models/capsule.glb", "sha256": "0x1111111111111111111111111111111111111111111111111111111111111111" },
+      "T1": { "asset_file": "models/body_lp.glb", "sha256": "0x2222222222222222222222222222222222222222222222222222222222222222" },
+      "T2": { "asset_file": "models/body_smplx.glb", "sha256": "0x3333333333333333333333333333333333333333333333333333333333333333" }
+    },
+    "vehicle": {
+      "T0": { "asset_file": "models/box.glb", "sha256": "0x4444444444444444444444444444444444444444444444444444444444444444" },
+      "T1": { "asset_file": "models/free_city_truck_v2.glb", "sha256": "0x5555555555555555555555555555555555555555555555555555555555555555" },
+      "T2": { "asset_file": "models/truck_cad_hp.glb", "sha256": "0x6666666666666666666666666666666666666666666666666666666666666666" }
+    },
+    "robot": {
+      "T0": { "asset_file": "models/robot_box.glb", "sha256": "0x7777777777777777777777777777777777777777777777777777777777777777" },
+      "T1": { "asset_file": "models/robotic_arm_6dof_lp.glb", "sha256": "0x8888888888888888888888888888888888888888888888888888888888888888" },
+      "T2": { "asset_file": "models/robotic_arm_6dof_hp.glb", "sha256": "0x9999999999999999999999999999999999999999999999999999999999999999" }
+    },
+    "machinery": {
+      "T0": { "asset_file": "models/gearbox_box.glb", "sha256": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+      "T1": { "asset_file": "models/gearbox_drivetrain_lp.glb", "sha256": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+      "T2": { "asset_file": "models/gearbox_drivetrain_hp.glb", "sha256": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }
+    }
+  },
+  "binding_rules": {
+    "position": "sv.entities[].position -> scene.transform.translation",
+    "confidence": "sv.entities[].confidence -> scene.material.color_band",
+    "cadence": "sv.entities[].cadence -> scene.animation.walk_cycle_speed",
+    "hr": "sv.entities[].hr -> scene.animation.breathing_rate"
+  }
+}

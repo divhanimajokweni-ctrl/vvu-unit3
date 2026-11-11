@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VVU · 3D Viewer (WebXR)</title>
+<style>
+:root{--bg:#050505;--panel:rgba(8,10,8,.92);--lime:#c8ff00;--ink:#c9d4bd;--dim:#6a7a60;--line:#2a3a22;--rose:#e5484d;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:12px/1.45 var(--mono);overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#panel{position:fixed;left:12px;top:12px;width:272px;max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px}
+h1{font-size:13px;margin:0 0 8px;color:var(--lime);letter-spacing:.04em}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button{font:inherit;color:var(--ink);background:#0b0d0a;border:1px solid var(--line);border-radius:4px;padding:6px 9px;min-height:36px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
+button:disabled{opacity:.4;cursor:not-allowed}
+#vr{border-color:var(--lime);color:var(--lime);font-weight:bold}
+.k{color:var(--dim)}
+#stats div{margin:2px 0}
+#status{margin-top:8px;min-height:2.6em}
+.err{color:var(--rose)}
+#drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:var(--lime);font-size:16px;pointer-events:none;border:2px dashed var(--lime)}
+#drop.on{display:flex}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="panel">
+  <h1>VVU · 3D VIEWER</h1>
+  <div class="row">
+    <button id="vr" disabled>Enter VR</button>
+    <button id="reset">Reset view</button>
+  </div>
+  <div id="xrmsg" class="k">Checking WebXR support…</div>
+  <div class="row">
+    <button id="wire" aria-pressed="false">Wireframe</button>
+    <button id="rot" aria-pressed="false">Auto-rotate</button>
+    <button id="grid" aria-pressed="true">Grid</button>
+    <button id="bg" aria-pressed="false">Light bg</button>
+  </div>
+  <div class="row">
+    <button id="open">Open GLB…</button>
+    <input id="file" type="file" accept=".glb" hidden>
+  </div>
+  <div id="stats" class="k"></div>
+  <div id="status"></div>
+  <div class="k" style="margin-top:8px">
+    Drop a self-contained .glb anywhere to load it.<br>
+    VR: trigger grabs and moves the model; thumbstick Y (while grabbing) scales it; A/X resets the layout.
+  </div>
+</div>
+<div id="drop">Drop .glb to load</div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const DEFAULT_URL = './6_axis_industrial_robot_arm.glb';
+const $ = id => document.getElementById(id);
+const setStatus = (html, cls = '') => { $('status').innerHTML = `<span class="${cls}">${html}</span>`; };
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.xr.enabled = true;
+
+const scene = new THREE.Scene();
+const BG_DARK = 0x111715, BG_LIGHT = 0xdfe6e0;
+scene.background = new THREE.Color(BG_DARK);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.02, 200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xc8d7d0, 0x252a22, 0.8));
+const key = new THREE.DirectionalLight(0xffe8c9, 2.2);
+key.position.set(3, 6, 4); key.castShadow = true;
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, far: 30 });
+key.shadow.camera.updateProjectionMatrix();
+key.shadow.mapSize.set(2048, 2048);
+scene.add(key);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40),
+  new THREE.MeshStandardMaterial({ color: 0x1d2420, roughness: 0.9, metalness: 0.05 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const grid = new THREE.GridHelper(40, 80, 0x8fb35a, 0x2a3a22);
+grid.position.y = 0.001; scene.add(grid);
+
+// VR presentation pedestal (desktop: hidden)
+const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 0.9, 48),
+  new THREE.MeshStandardMaterial({ color: 0x1a1f15, metalness: 0.4, roughness: 0.6 }));
+pedestal.position.set(0, 0.45, -1.2); pedestal.castShadow = pedestal.receiveShadow = true;
+pedestal.visible = false; scene.add(pedestal);
+
+// holder: everything the user can move/scale/grab. model lives inside it.
+const holder = new THREE.Group(); scene.add(holder);
+let model = null, xrOn = false, grabber = null, lastReset = false;
+
+/* ---------- layout ---------- */
+// Normalise the loaded model so its longest side is 1 unit and its base sits on y = 0.
+function normalise(obj) {
+  obj.scale.set(1, 1, 1); obj.position.set(0, 0, 0); obj.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(obj), size = b.getSize(new THREE.Vector3());
+  obj.userData.size = [size.x, size.y, size.z];
+  obj.scale.setScalar(1 / Math.max(size.x, size.y, size.z, 1e-6));
+  obj.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(obj), c = b2.getCenter(new THREE.Vector3());
+  obj.position.set(-c.x, -b2.min.y, -c.z);
+}
+
+function layout(mode) {
+  if (holder.parent !== scene) scene.attach(holder);
+  const vr = mode === 'vr';
+  holder.rotation.set(0, 0, 0);
+  if (vr) {
+    holder.scale.setScalar(0.6);
+    holder.position.set(0, 0.9, -1.2);       // on the pedestal, 1.2 m in front
+  } else {
+    holder.scale.setScalar(1.2);
+    holder.position.set(0, 0, 0);
+    controls.target.set(0, 0.6, 0);
+    camera.position.set(2.6, 1.9, 3.2);
+  }
+  pedestal.visible = vr;
+  grid.visible = vr ? false : $('grid').getAttribute('aria-pressed') === 'true';
+  scene.background.set($('bg').getAttribute('aria-pressed') === 'true' ? BG_LIGHT : BG_DARK);
+}
+
+/* ---------- loading ---------- */
+const loader = new GLTFLoader();
+function disposeModel(obj) {
+  obj.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(m => { if (m) { Object.values(m).forEach(v => v && v.isTexture && v.dispose()); m.dispose(); } });
+  });
+}
+function loadModel(url, name) {
+  setStatus(`Loading ${name}…`);
+  loader.load(url, gltf => {
+    if (model) { holder.remove(model); disposeModel(model); }
+    model = gltf.scene;
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    holder.add(model);
+    normalise(model);
+    layout(xrOn ? 'vr' : 'desktop');
+    applyWire();
+    showStats(gltf);
+    setStatus(`Loaded ${name}.`);
+  }, undefined, err => setStatus(`Failed to load ${name}: ${err.message || err}`, 'err'));
+}
+function showStats(gltf) {
+  let meshes = 0, tris = 0; const mats = new Set();
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    meshes++;
+    const g = o.geometry, n = g.index ? g.index.count : g.attributes.position.count;
+    tris += n / 3;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => mats.add(m));
+  });
+  const s = model.userData.size.map(v => v.toFixed(2)).join(' × ');
+  $('stats').innerHTML =
+    `<div><span class="k">Meshes</span> ${meshes}</div>` +
+    `<div><span class="k">Triangles</span> ${Math.round(tris).toLocaleString()}</div>` +
+    `<div><span class="k">Materials</span> ${mats.size}</div>` +
+    `<div><span class="k">Animations</span> ${gltf.animations.length}</div>` +
+    `<div><span class="k">Source size</span> ${s} (model units)</div>`;
+}
+function applyWire() {
+  const on = $('wire').getAttribute('aria-pressed') === 'true';
+  if (model) model.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.wireframe = on); });
+}
+
+/* ---------- UI ---------- */
+const toggle = (id, fn) => $(id).addEventListener('click', () => {
+  const on = $(id).getAttribute('aria-pressed') !== 'true';
+  $(id).setAttribute('aria-pressed', on); fn(on);
+});
+toggle('wire', applyWire);
+toggle('rot', on => { controls.autoRotate = on; });
+toggle('grid', on => { grid.visible = on && !xrOn; });
+toggle('bg', () => scene.background.set($('bg').getAttribute('aria-pressed') === 'true' ? BG_LIGHT : BG_DARK));
+$('reset').onclick = () => layout(xrOn ? 'vr' : 'desktop');
+$('open').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; if (f) openFile(f); };
+
+function openFile(f) {
+  if (!f.name.toLowerCase().endsWith('.glb')) return setStatus('Only self-contained .glb files are supported here.', 'err');
+  const url = URL.createObjectURL(f);
+  loadModel(url, f.name);
+}
+addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('on'); });
+addEventListener('dragleave', e => { if (e.relatedTarget === null) $('drop').classList.remove('on'); });
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('on'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+
+/* ---------- WebXR: feature detection, not user-agent sniffing ---------- */
+async function checkXR() {
+  if (!navigator.xr) return $('xrmsg').textContent = 'WebXR is not available in this browser. Desktop viewing only.';
+  if (!isSecureContext) return $('xrmsg').textContent = 'WebXR needs HTTPS (or localhost). Serve this folder over HTTPS to enter VR.';
+  const ok = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
+  if (!ok) return $('xrmsg').textContent = 'This browser does not support immersive-vr sessions.';
+  $('vr').disabled = false;
+  $('xrmsg').textContent = 'Immersive VR available. Open over HTTPS in Meta Quest Browser.';
+}
+$('vr').onclick = async () => {  // user gesture satisfies requestSession's activation requirement
+  try {
+    const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
+    await renderer.xr.setSession(session);
+    xrOn = true; layout('vr'); controls.autoRotate = false;
+    if (session.supportedFrameRates && session.supportedFrameRates.includes(90)) {
+      await session.updateTargetFrameRate(90).catch(() => {});
+    }
+    session.addEventListener('end', () => { xrOn = false; grabber = null; layout('desktop'); });
+  } catch (err) {
+    $('xrmsg').textContent = 'Could not start VR: ' + err.message;
+  }
+};
+
+/* ---------- VR controllers: grab, scale, reset ---------- */
+const ctrls = [0, 1].map(i => {
+  const c = renderer.xr.getController(i);
+  c.userData.gp = null;
+  c.addEventListener('connected', e => { c.userData.gp = e.data.gamepad || null; });
+  c.addEventListener('disconnected', () => { c.userData.gp = null; });
+  c.addEventListener('selectstart', () => { if (!grabber && model) { grabber = c; c.attach(holder); } });
+  c.addEventListener('selectend', () => { if (grabber === c) { scene.attach(holder); grabber = null; } });
+  const line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]),
+    new THREE.LineBasicMaterial({ color: 0xc8ff00 }));
+  line.scale.z = 1.5; c.add(line); scene.add(c);
+  return c;
+});
+
+function updateVRInput() {
+  if (!xrOn) return;
+  let resetPressed = false;
+  for (const c of ctrls) {
+    const gp = c.userData.gp;
+    if (!gp) continue;
+    if (gp.buttons[4] && gp.buttons[4].pressed) resetPressed = true;
+    if (grabber === c && gp.axes.length >= 4) {
+      const y = gp.axes[3];
+      if (Math.abs(y) > 0.15) holder.scale.multiplyScalar(1 - y * 0.012);
+    }
+  }
+  if (resetPressed && !lastReset) { if (grabber) { scene.attach(holder); grabber = null; } layout('vr'); }
+  lastReset = resetPressed;
+}
+
+/* ---------- loop (setAnimationLoop works for both desktop and XR) ---------- */
+controls.autoRotate = false; controls.autoRotateSpeed = 1.2;
+renderer.setAnimationLoop(() => {
+  if (!xrOn) controls.update();
+  updateVRInput();
+  renderer.render(scene, camera);
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- boot ---------- */
+layout('desktop');
+checkXR();
+loadModel(DEFAULT_URL, '6_axis_industrial_robot_arm.glb');
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "manifest_version": "1.0.0",
+  "registry": [
+    {
+      "id": "adapter_imu_phone_v1",
+      "measures": ["linear_acceleration", "angular_velocity"],
+      "primary_error_modes": ["thermal_drift", "sensor_saturation", "improper_mounting"],
+      "independent_of": ["adapter_mic_phone_v1"],
+      "marginal_informativeness": 0.78,
+      "physical_path": "/dev/bus/usb/001/002"
+    },
+    {
+      "id": "adapter_mic_phone_v1",
+      "measures": ["acoustic_impulse", "spectral_kurtosis"],
+      "primary_error_modes": ["ambient_wind_noise", "clipping"],
+      "independent_of": ["adapter_imu_phone_v1"],
+      "marginal_informativeness": 0.82,
+      "physical_path": "/dev/bus/usb/001/003"
+    },
+    {
+      "id": "adapter_insole_pressure_v1",
+      "measures": ["ground_reaction_force", "cop_trajectory"],
+      "primary_error_modes": ["sensor_degradation", "flex_fatigue"],
+      "independent_of": ["adapter_imu_phone_v1", "adapter_mic_phone_v1"],
+      "marginal_informativeness": 0.94,
+      "physical_path": "/dev/ttyUSB0"
+    }
+  ]
+}

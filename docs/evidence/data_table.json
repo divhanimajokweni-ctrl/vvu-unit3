@@ -1,0 +1,30 @@
+[
+  {
+    "Folder_Module": "docs/evidence",
+    "Entity_ID": "ENT_DOCS_EVIDENCE_01",
+    "Sector": "sector_1_urban",
+    "Timestamp_ISO": "2026-11-10T17:00:00.000Z",
+    "World_Clock_Tick": "100",
+    "Source_Mode": "$$SIM$$",
+    "Physical_Path_Or_Asset": "/assets/docs_evidence_component.glb",
+    "Fidelity_Tier": "T2",
+    "Rule_Evaluated": "RULE_FOLDER_DATA_TABLE_CONSTITUTION",
+    "Validation_Result": "PASS",
+    "WORM_Receipt_Hash": "059e2dafef7cd8d0c89d324150428441b628922daa97cad86e6121fb7f32dc13",
+    "Fail_Closed_Status": "NOMINAL"
+  },
+  {
+    "Folder_Module": "docs/evidence",
+    "Entity_ID": "ENT_DOCS_EVIDENCE_02",
+    "Sector": "sector_1_urban",
+    "Timestamp_ISO": "2026-11-10T17:00:00.010Z",
+    "World_Clock_Tick": "101",
+    "Source_Mode": "$$SIM$$",
+    "Physical_Path_Or_Asset": "/assets/docs_evidence_sensor.glb",
+    "Fidelity_Tier": "T2",
+    "Rule_Evaluated": "RULE_SINGLE_WORLD_FAILCLOSED",
+    "Validation_Result": "PASS",
+    "WORM_Receipt_Hash": "c8567679d180bea842852773d2fad7f5a4658a7c4c14d0c05db8db177bf333d8",
+    "Fail_Closed_Status": "NOMINAL"
+  }
+]
