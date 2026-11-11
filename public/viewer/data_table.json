@@ -1,0 +1,30 @@
+[
+  {
+    "Folder_Module": "07-viewer",
+    "Entity_ID": "ENT_07-VIEWER_01",
+    "Sector": "sector_1_urban",
+    "Timestamp_ISO": "2026-11-10T17:00:00.000Z",
+    "World_Clock_Tick": "100",
+    "Source_Mode": "$$SIM$$",
+    "Physical_Path_Or_Asset": "/assets/07-viewer_component.glb",
+    "Fidelity_Tier": "T2",
+    "Rule_Evaluated": "RULE_FOLDER_DATA_TABLE_CONSTITUTION",
+    "Validation_Result": "PASS",
+    "WORM_Receipt_Hash": "88973c7a94b33bd7f93756e686456e283db61c59971da45b8b194359954acc03",
+    "Fail_Closed_Status": "NOMINAL"
+  },
+  {
+    "Folder_Module": "07-viewer",
+    "Entity_ID": "ENT_07-VIEWER_02",
+    "Sector": "sector_3_biomechanical",
+    "Timestamp_ISO": "2026-11-10T17:00:00.010Z",
+    "World_Clock_Tick": "101",
+    "Source_Mode": "$$SIM$$",
+    "Physical_Path_Or_Asset": "/assets/07-viewer_sensor.glb",
+    "Fidelity_Tier": "T2",
+    "Rule_Evaluated": "RULE_SINGLE_WORLD_FAILCLOSED",
+    "Validation_Result": "PASS",
+    "WORM_Receipt_Hash": "7f0d1cd3f2005c5beb94a9278da0618a503035496e30ec336f112c67f72454ef",
+    "Fail_Closed_Status": "NOMINAL"
+  }
+]

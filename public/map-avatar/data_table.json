@@ -1,0 +1,30 @@
+[
+  {
+    "Folder_Module": "01-map-avatar",
+    "Entity_ID": "ENT_01-MAP-AVATAR_01",
+    "Sector": "sector_1_urban",
+    "Timestamp_ISO": "2026-11-10T17:00:00.000Z",
+    "World_Clock_Tick": "100",
+    "Source_Mode": "$$SIM$$",
+    "Physical_Path_Or_Asset": "/assets/01-map-avatar_component.glb",
+    "Fidelity_Tier": "T2",
+    "Rule_Evaluated": "RULE_FOLDER_DATA_TABLE_CONSTITUTION",
+    "Validation_Result": "PASS",
+    "WORM_Receipt_Hash": "21eff21cf93f877c4db4c1c7ca15296f6314b67a4cf97c2373bee532884c10d2",
+    "Fail_Closed_Status": "NOMINAL"
+  },
+  {
+    "Folder_Module": "01-map-avatar",
+    "Entity_ID": "ENT_01-MAP-AVATAR_02",
+    "Sector": "sector_3_biomechanical",
+    "Timestamp_ISO": "2026-11-10T17:00:00.010Z",
+    "World_Clock_Tick": "101",
+    "Source_Mode": "$$SIM$$",
+    "Physical_Path_Or_Asset": "/assets/01-map-avatar_sensor.glb",
+    "Fidelity_Tier": "T2",
+    "Rule_Evaluated": "RULE_SINGLE_WORLD_FAILCLOSED",
+    "Validation_Result": "PASS",
+    "WORM_Receipt_Hash": "3428820bf530bf1594f3381598e6e6eb776f8ccd3c3933abd6d1ff20efdba240",
+    "Fail_Closed_Status": "NOMINAL"
+  }
+]

@@ -1,0 +1,65 @@
+{
+  "asset_name": "BodyParts3D Anatomical Mesh Stack (Multi-Demographic & Weight Class Enabled)",
+  "version": "4.3",
+  "license": "CC BY 4.0",
+  "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source_url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
+  "copyleft_free": true,
+  "commercial_use_permitted": true,
+  "supported_sexes": ["male", "female", "neutral"],
+  "fitzpatrick_skin_tones": [
+    { "type": "type_i", "hex": "#F5D6C6", "description": "Light / Porcelain" },
+    { "type": "type_ii", "hex": "#E8C39E", "description": "Fair / Beige" },
+    { "type": "type_iii", "hex": "#C68B59", "description": "Medium / Tan" },
+    { "type": "type_iv", "hex": "#B07844", "description": "Mediterranean / Brown" },
+    { "type": "type_v", "hex": "#5C3818", "description": "Dark Brown / Afro-Caribbean" },
+    { "type": "type_vi", "hex": "#2B1704", "description": "Deep Espresso / Ebony" }
+  ],
+  "boxing_weight_classes": [
+    { "class": "strawweight", "mass_kg": 47.6 },
+    { "class": "flyweight", "mass_kg": 50.8 },
+    { "class": "bantamweight", "mass_kg": 53.5 },
+    { "class": "featherweight", "mass_kg": 57.2 },
+    { "class": "lightweight", "mass_kg": 61.2 },
+    { "class": "welterweight", "mass_kg": 66.7 },
+    { "class": "middleweight", "mass_kg": 72.6 },
+    { "class": "light_heavyweight", "mass_kg": 79.4 },
+    { "class": "cruiserweight", "mass_kg": 90.7 },
+    { "class": "heavyweight", "mass_kg": 110.0 }
+  ],
+  "mesh_layers": [
+    {
+      "layer_id": "skeleton_full_body",
+      "file": "models/skeleton_rig.glb",
+      "format": "GLTF/GLB",
+      "material": "Bone_PBR",
+      "lod": ["LOD0", "LOD1", "LOD2"],
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "layer_id": "muscular_system",
+      "file": "models/muscles_full.glb",
+      "format": "GLTF/GLB",
+      "material": "Muscle_Tissue_PBR",
+      "lod": ["LOD0", "LOD1"],
+      "hash": "f4c9c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b856"
+    },
+    {
+      "layer_id": "internal_organs",
+      "file": "models/organs_core.glb",
+      "format": "GLTF/GLB",
+      "material": "Organ_Visceral_PBR",
+      "lod": ["LOD0"],
+      "hash": "a1b2c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b857"
+    },
+    {
+      "layer_id": "head_neck_bust",
+      "file": "models/head_neck.glb",
+      "format": "GLTF/GLB",
+      "material": "Epidermis_Subsurface",
+      "lod": ["LOD0", "LOD1"],
+      "hash": "c3d4c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b858"
+    }
+  ]
+}

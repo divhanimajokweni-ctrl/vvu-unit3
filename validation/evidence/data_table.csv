@@ -1,0 +1,3 @@
+Folder_Module,Entity_ID,Sector,Timestamp_ISO,World_Clock_Tick,Source_Mode,Physical_Path_Or_Asset,Fidelity_Tier,Rule_Evaluated,Validation_Result,WORM_Receipt_Hash,Fail_Closed_Status
+evidence,ENT_EVIDENCE_01,sector_1_urban,2026-11-10T17:00:00.000Z,100,$$SIM$$,/assets/evidence_component.glb,T2,RULE_FOLDER_DATA_TABLE_CONSTITUTION,PASS,2c5006f2630f3c26ac0bff6da8594dd1b20852e9bac1112585b12c8b858c3ea1,NOMINAL
+evidence,ENT_EVIDENCE_02,sector_1_urban,2026-11-10T17:00:00.010Z,101,$$SIM$$,/assets/evidence_sensor.glb,T2,RULE_SINGLE_WORLD_FAILCLOSED,PASS,38a43652f145d6ef008d7b76533977040784ad8cd70753534f1caf97cce96b8e,NOMINAL

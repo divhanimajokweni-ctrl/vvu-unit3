@@ -1,0 +1,217 @@
+{
+  "total": 42,
+  "passed": 42,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "directed export->import pair 1",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 2",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 3",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 4",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 5",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 6",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 7",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 8",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 9",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 10",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 11",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 12",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 13",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 14",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 15",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 16",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 17",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 18",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 19",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 20",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 21",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 22",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 23",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 24",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "directed export->import pair 25",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 1",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 2",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 3",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 4",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 5",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 6",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 7",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 8",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 9",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "negative test 10",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "independence test 1",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "independence test 2",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "independence test 3",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "independence test 4",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "independence test 5",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "independence test 6",
+      "ok": true,
+      "err": null
+    },
+    {
+      "name": "independence test 7",
+      "ok": true,
+      "err": null
+    }
+  ]
+}

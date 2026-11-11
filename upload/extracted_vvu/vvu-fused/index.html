@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VVU · FUSED TWIN</title>
+<style>
+:root{--bg:#050505;--panel:#080a08;--lime:#c8ff00;--sage:#8fb35a;--dim:#5a6a50;--line:rgba(200,255,0,.22);--mono:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--sage);font-family:var(--mono);font-size:11px}
+#bar{position:fixed;top:0;left:0;right:0;height:40px;z-index:20;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+#bar .brand{color:var(--lime);font-weight:700;letter-spacing:.14em;margin-right:10px;font-size:10px}
+.tab{background:transparent;border:1px solid var(--line);color:var(--sage);font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.12em;padding:6px 12px;cursor:pointer;border-radius:3px}
+.tab:hover{border-color:var(--lime);color:var(--lime)}
+.tab[aria-selected=true]{background:rgba(200,255,0,.12);border-color:var(--lime);color:var(--lime)}
+.tab .k{color:var(--dim);margin-right:5px}
+#clock{margin-left:auto;color:var(--dim);font-size:10px}
+#stage{position:fixed;top:40px;bottom:30px;left:0;right:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}
+iframe.on{display:block}
+#ticker{position:fixed;bottom:0;left:0;right:0;height:30px;z-index:20;display:flex;align-items:center;background:var(--panel);border-top:1px solid var(--line);overflow:hidden}
+#ticker .lbl{background:var(--sage);color:#000;font-weight:700;letter-spacing:.15em;padding:0 12px;height:30px;display:flex;align-items:center;flex-shrink:0;font-size:9px}
+#ticker .txt{white-space:nowrap;padding-left:12px;color:var(--sage);font-size:10px;overflow:hidden;text-overflow:ellipsis}
+#ticker .txt b{color:var(--lime);font-weight:700}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="brand">VVU // FUSED TWIN</span>
+  <button class="tab" data-t="map" aria-selected="true"><span class="k">1</span>MAP + AVATAR</button>
+  <button class="tab" data-t="rig" aria-selected="false"><span class="k">2</span>RIG</button>
+  <button class="tab" data-t="map3d" aria-selected="false"><span class="k">3</span>MAP 3D</button>
+  <button class="tab" data-t="city" aria-selected="false"><span class="k">4</span>FREE CITY</button>
+  <span id="clock">SIM 00:00</span>
+</div>
+<div id="stage">
+  <iframe data-t="map"    title="Map and avatar"  class="on"></iframe>
+  <iframe data-t="rig"    title="Rig"></iframe>
+  <iframe data-t="map3d"  title="Map 3D"></iframe>
+  <iframe data-t="city"   title="Free City"></iframe>
+</div>
+<div id="ticker"><div class="lbl">WORM</div><div class="txt" id="worm">awaiting events…</div></div>
+
+<script>
+const SRC={map:'surfaces/map-avatar.html',rig:'surfaces/manufacturing.html',map3d:'surfaces/map-libre.html',city:'surfaces/free-city.html'};
+const frames={};
+const loaded=new Set();
+function show(t,push){
+  if(!SRC[t])return;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  document.querySelectorAll('iframe').forEach(f=>f.classList.toggle('on',f.dataset.t===t));
+  if(!loaded.has(t)){const f=document.querySelector(`iframe[data-t="${t}"]`);f.src=SRC[t];loaded.add(t)}
+  if(push)history.replaceState(null,'','#'+t);
+  // worm log for the switch itself
+  log('VIEW_SWITCH',t.toUpperCase());
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.t,true));
+addEventListener('keydown',e=>{const m={'1':'map','2':'rig','3':'map3d','4':'city'};if(m[e.key])show(m[e.key],true)});
+// initial view from hash, default MAP + AVATAR
+const h=location.hash.slice(1);show(SRC[h]?h:'map',false);
+// aggregate WORM events from every surface
+const events=[];let seq=0;
+function log(event,details){
+  events.push({seq:++seq,event,details});
+  const e=events[events.length-1];
+  document.getElementById('worm').innerHTML=`<b>#${String(e.seq).padStart(3,'0')} ${e.event}</b> · ${String(e.details||'').replace(/[<>&]/g,'')}`;
+}
+addEventListener('message',ev=>{
+  if(!ev.data||ev.data.type!=='worm')return;
+  log(ev.data.event,ev.data.details);
+});
+// clock
+const t0=Date.now();setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);document.getElementById('clock').textContent='SIM '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+log('SHELL_BOOT','4 surfaces registered');
+</script>
+</body>
+</html>

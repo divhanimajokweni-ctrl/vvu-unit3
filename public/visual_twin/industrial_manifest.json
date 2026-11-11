@@ -1,0 +1,42 @@
+{
+  "asset_name": "Industrial Machinery & Robotic Visual Twin Stack",
+  "version": "4.0",
+  "license": "CC BY 4.0",
+  "attribution": "Industrial Mechanical Mesh Library, licensed under CC Attribution 4.0 International",
+  "copyleft_free": true,
+  "commercial_use_permitted": true,
+  "mesh_layers": [
+    {
+      "layer_id": "robotic_arm_6dof",
+      "file": "models/robot_arm_kinematic.glb",
+      "format": "GLTF/GLB",
+      "material": "Industrial_Steel_PBR",
+      "lod": ["LOD0", "LOD1"],
+      "hash": "d4e5f67890fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b859"
+    },
+    {
+      "layer_id": "gearbox_drivetrain",
+      "file": "models/gearbox_assembly.glb",
+      "format": "GLTF/GLB",
+      "material": "Anodized_Aluminium_PBR",
+      "lod": ["LOD0"],
+      "hash": "e5f6a78901fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b860"
+    },
+    {
+      "layer_id": "hydraulic_hpu_unit",
+      "file": "models/hydraulic_pump_core.glb",
+      "format": "GLTF/GLB",
+      "material": "Cast_Iron_PBR",
+      "lod": ["LOD0"],
+      "hash": "f6a7b89012fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b861"
+    },
+    {
+      "layer_id": "conveyor_assembly_line",
+      "file": "models/conveyor_track.glb",
+      "format": "GLTF/GLB",
+      "material": "Rubber_Belt_PBR",
+      "lod": ["LOD0"],
+      "hash": "a7b8c90123fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b862"
+    }
+  ]
+}

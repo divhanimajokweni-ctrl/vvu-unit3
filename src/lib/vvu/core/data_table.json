@@ -1,0 +1,30 @@
+[
+  {
+    "Folder_Module": "core",
+    "Entity_ID": "ENT_CORE_01",
+    "Sector": "sector_2_industrial",
+    "Timestamp_ISO": "2026-11-10T17:00:00.000Z",
+    "World_Clock_Tick": "100",
+    "Source_Mode": "$$SIM$$",
+    "Physical_Path_Or_Asset": "/assets/core_component.glb",
+    "Fidelity_Tier": "T2",
+    "Rule_Evaluated": "RULE_FOLDER_DATA_TABLE_CONSTITUTION",
+    "Validation_Result": "PASS",
+    "WORM_Receipt_Hash": "400273f760cabe81163769e6151e28c9390ba048fac4cc4ac73b8e9103a54b26",
+    "Fail_Closed_Status": "NOMINAL"
+  },
+  {
+    "Folder_Module": "core",
+    "Entity_ID": "ENT_CORE_02",
+    "Sector": "sector_1_urban",
+    "Timestamp_ISO": "2026-11-10T17:00:00.010Z",
+    "World_Clock_Tick": "101",
+    "Source_Mode": "$$SIM$$",
+    "Physical_Path_Or_Asset": "/assets/core_sensor.glb",
+    "Fidelity_Tier": "T2",
+    "Rule_Evaluated": "RULE_SINGLE_WORLD_FAILCLOSED",
+    "Validation_Result": "PASS",
+    "WORM_Receipt_Hash": "23d9d8841bf21865f4c39ac2d48b9726d2b0fef342db011aec2b49580fdd3bd5",
+    "Fail_Closed_Status": "NOMINAL"
+  }
+]

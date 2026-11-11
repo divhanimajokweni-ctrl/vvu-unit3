@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VVU · RIG · HBK-MkII Manufacturing Loop</title>
+<style>
+:root{
+  --bg:#050505;--panel:rgba(8,10,8,.92);--lime:#c8ff00;--dim-lime:#5a6a30;
+  --ink:#9fae6a;--dim:#3a4a20;--mute:#222a10;
+  --mono:'SF Mono','JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--lime);font-family:var(--mono);font-size:11px}
+#c{position:fixed;inset:0;display:block}
+.hud{position:fixed;z-index:10;background:var(--panel);backdrop-filter:blur(12px);border:1px solid rgba(200,255,0,.25);border-radius:4px;padding:8px 10px;box-shadow:0 4px 16px rgba(0,0,0,.7)}
+.hud .t{color:var(--lime);font-size:9px;letter-spacing:.12em;font-weight:700;text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid rgba(200,255,0,.18);padding-bottom:4px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:1px 0;font-size:9.5px}
+.kv .l{color:var(--dim-lime)}.kv .v{color:var(--lime);font-variant-numeric:tabular-nums}
+.kv .v.dim{color:var(--dim-lime)}
+#stats{top:50px;left:12px;width:220px}
+#stages{top:50px;right:12px;width:240px}
+#zk{bottom:42px;left:12px;width:260px}
+.step-row{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:9.5px;border-bottom:1px solid rgba(200,255,0,.06)}
+.step-row:last-child{border-bottom:none}
+.step-row .num{color:var(--dim-lime);font-weight:700;width:18px;font-size:9px}
+.step-row .name{color:var(--ink);flex:1;letter-spacing:.05em}
+.step-row .stat{color:var(--dim-lime);font-size:8.5px;letter-spacing:.08em}
+.step-row.done .stat{color:var(--lime)}
+.step-row.active .stat{color:var(--lime);font-weight:700;animation:pulse-lime 1s infinite}
+.step-row.active .name{color:var(--lime)}
+@keyframes pulse-lime{0%,100%{opacity:1}50%{opacity:.4}}
+.step-bar{height:2px;background:var(--mute);border-radius:1px;margin-top:2px;overflow:hidden}
+.step-bar .fill{height:100%;background:var(--lime);transition:width .3s}
+#ticker{position:fixed;bottom:0;left:0;right:0;height:30px;background:rgba(5,5,5,.96);border-top:1px solid rgba(200,255,0,.3);z-index:11;display:flex;align-items:center;overflow:hidden}
+#ticker .lbl{background:var(--lime);color:#000;padding:0 12px;height:30px;display:flex;align-items:center;font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;flex-shrink:0}
+#ticker .scroll{flex:1;overflow:hidden;height:30px;display:flex;align-items:center}
+#ticker .inner{display:flex;gap:0;animation:marquee 30s linear infinite;will-change:transform;white-space:nowrap;padding-right:30px}
+#ticker .inner span{padding-right:24px;font-size:9.5px;color:var(--dim-lime)}
+#ticker .inner span b{color:var(--lime);font-weight:600}
+@keyframes marquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+#banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:11;background:rgba(5,5,5,.85);border:1px solid rgba(200,255,0,.35);padding:4px 14px;font-size:10px;color:var(--lime);letter-spacing:.18em;text-transform:uppercase;border-radius:3px}
+#cmd{position:fixed;bottom:38px;right:12px;z-index:11;display:flex;gap:5px}
+#cmd button{background:rgba(5,5,5,.85);border:1px solid rgba(200,255,0,.3);color:var(--dim-lime);padding:5px 10px;font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s}
+#cmd button:hover{border-color:var(--lime);color:var(--lime);background:rgba(200,255,0,.06)}
+#cmd button.on{border-color:var(--lime);color:var(--lime);background:rgba(200,255,0,.12)}
+.zk-node{display:flex;justify-content:space-between;padding:2px 0;font-size:9px;border-bottom:1px solid rgba(200,255,0,.05)}
+.zk-node:last-child{border-bottom:none}
+.zk-node .id{color:var(--dim-lime);font-family:var(--mono)}
+.zk-node .recipe{color:var(--ink)}
+.zk-node .ok{color:var(--lime);font-size:9px}
+.fade-top{position:fixed;top:0;left:0;right:0;height:50px;background:linear-gradient(180deg,rgba(5,5,5,.6),transparent);pointer-events:none;z-index:9}
+#flash-overlay{position:fixed;inset:0;background:var(--lime);opacity:0;pointer-events:none;z-index:50;mix-blend-mode:screen}
+#flash-overlay.flash{animation:lime-flash .8s ease-out}
+@keyframes lime-flash{0%{opacity:0}10%{opacity:.5}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div id="banner">HBK-MKII · AUTONOMOUS MANUFACTURING LOOP · ZOOKEEPER GEOMETRY KERNEL · REV D</div>
+<canvas id="c"></canvas>
+<div class="fade-top"></div>
+<div id="flash-overlay"></div>
+
+<div class="hud" id="stats">
+  <div class="t">PRODUCTION TELEMETRY</div>
+  <div class="kv"><span class="l">UNITS_BUILT</span><span class="v" id="u-built">0</span></div>
+  <div class="kv"><span class="l">IN_FLIGHT</span><span class="v" id="u-flight">0</span></div>
+  <div class="kv"><span class="l">CYCLE_T</span><span class="v" id="u-cycle">--</span></div>
+  <div class="kv"><span class="l">UPTIME</span><span class="v" id="u-up">0:00</span></div>
+  <div class="kv"><span class="l">CURRENT_STEP</span><span class="v" id="u-step">1 / 8</span></div>
+  <div class="kv"><span class="l">PROGRESS</span><span class="v" id="u-prog">0%</span></div>
+  <div class="kv"><span class="l">CHAIN_SEQ</span><span class="v" id="u-seq">0</span></div>
+  <div class="kv"><span class="l">FAIL_CLOSED</span><span class="v" id="u-fail">SAFE</span></div>
+</div>
+
+<div class="hud" id="stages">
+  <div class="t">8-STEP ASSEMBLY SEQUENCE</div>
+  <div id="steps-list"></div>
+</div>
+
+<div class="hud" id="zk">
+  <div class="t">ZOOKEEPER · GEOMETRY KERNEL</div>
+  <div id="zk-list"></div>
+</div>
+
+<div id="cmd">
+  <button id="b-pause">PAUSE</button>
+  <button id="b-fail">FAIL_TEST</button>
+</div>
+
+<div id="ticker">
+  <div class="lbl">WORM</div>
+  <div class="scroll"><div class="inner" id="ticker-inner"></div></div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/* ============================================================
+   HBK-MkII CAD PARAMETERS — verbatim from CAD-HBK-Mk-II/parameters.kcl
+   (lengths converted from mm to scene units: 1 unit = 100mm = 0.1m)
+   ============================================================ */
+const MM = 0.01; // 1 scene unit = 100mm
+const CAD = {
+  caseOuterWidth: 500*MM, caseOuterDepth: 400*MM,
+  baseShellHeight: 135*MM, lidShellHeight: 55*MM,
+  wallThickness: 8*MM, floorThickness: 8*MM,
+  outerCornerRadius: 28*MM,
+  basePlateWidth: 460*MM, basePlateDepth: 360*MM, basePlateThickness: 3*MM,
+  compute:  { w:140*MM, d:130*MM, h:45*MM, x:120*MM, y:65*MM },
+  sensor:   { w:120*MM, d:160*MM, h:22*MM, x:-150*MM, y:80*MM },
+  storage:  { w:40*MM,  d:90*MM,  h:15*MM, x:-15*MM,  y:130*MM },
+  comms:    { w:60*MM,  d:60*MM,  h:25*MM, x:-10*MM,  y:40*MM },
+  power:    { w:110*MM, d:140*MM, h:38*MM, x:-160*MM, y:-90*MM },
+  battery:  { w:284*MM, d:154*MM, h:85*MM, x:52*MM,   y:-92*MM },
+  secure:   { w:32*MM,  d:24*MM,  h:8*MM },
+  radiator: { w:130*MM, d:110*MM, baseT:6*MM, finH:20*MM, finT:3*MM, finCount:11 },
+  display:  { w:180*MM, d:105*MM, t:8*MM }
+};
+
+/* ============================================================
+   ZOOKEEPER GEOMETRY KERNEL — 8 nodes, one per assembly step.
+   Each node knows its .kcl recipe, geometry builder, and material spec.
+   ============================================================ */
+const SHELL_COLOR = 0x1a1f10;
+const MODULE_COLORS = {
+  compute: 0x2a3a22, sensor: 0x3a4a26, storage: 0x4a5a30,
+  comms: 0x33401a, power: 0x404a1a, battery: 0x2a3a1f, secure: 0x4a5a2a
+};
+const LIME = 0xc8ff00;
+
+function makeShell(w, h, d, t){
+  const g = new THREE.Group();
+  const m = () => new THREE.MeshStandardMaterial({color: SHELL_COLOR, metalness: 0.5, roughness: 0.5});
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(w, t, d), m()); g.add(floor);
+  const wN = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), m()); wN.position.set(0, h/2, -d/2+t/2); g.add(wN);
+  const wS = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), m()); wS.position.set(0, h/2, d/2-t/2); g.add(wS);
+  const wE = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), m()); wE.position.set(w/2-t/2, h/2, 0); g.add(wE);
+  const wW = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), m()); wW.position.set(-w/2+t/2, h/2, 0); g.add(wW);
+  return g;
+}
+
+function makeRadiator(){
+  const r = CAD.radiator;
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(r.w, r.baseT, r.d),
+    new THREE.MeshStandardMaterial({color: 0x4a5a30, metalness: 0.7, roughness: 0.3})
+  );
+  base.position.y = r.baseT/2;
+  g.add(base);
+  // 11 fins
+  const finSpacing = (r.d - 2*r.finT) / (r.finCount - 1);
+  for (let i = 0; i < r.finCount; i++){
+    const fin = new THREE.Mesh(
+      new THREE.BoxGeometry(r.w, r.finH, r.finT),
+      new THREE.MeshStandardMaterial({color: 0x6a7a40, metalness: 0.6, roughness: 0.4})
+    );
+    fin.position.set(0, r.baseT + r.finH/2, -r.d/2 + r.finT + i*finSpacing);
+    g.add(fin);
+  }
+  return g;
+}
+
+const Zookeeper = {
+  nodes: {
+    baseplate: { id:'zk-baseplate', recipe:'basePlate.kcl',
+      build: () => new THREE.Mesh(
+        new THREE.BoxGeometry(CAD.basePlateWidth, CAD.basePlateThickness, CAD.basePlateDepth),
+        new THREE.MeshStandardMaterial({color: 0x2a3a22, metalness: 0.4, roughness: 0.6})
+      )},
+    enclosure: { id:'zk-enclosure', recipe:'enclosureBase.kcl',
+      build: () => makeShell(CAD.caseOuterWidth, CAD.baseShellHeight, CAD.caseOuterDepth, CAD.wallThickness)
+    },
+    modules: { id:'zk-modules', recipe:'7× modules.kcl',
+      build: () => {
+        const g = new THREE.Group();
+        const mods = ['compute','sensor','storage','comms','power','battery','secure'];
+        mods.forEach(name => {
+          const p = CAD[name];
+          const m = new THREE.Mesh(
+            new THREE.BoxGeometry(p.w, p.h, p.d),
+            new THREE.MeshStandardMaterial({color: MODULE_COLORS[name], metalness: 0.5, roughness: 0.4})
+          );
+          m.position.set(p.x || 0, p.h/2 + 0.01, p.y || 0);
+          m.userData.moduleName = name;
+          g.add(m);
+        });
+        return g;
+      }
+    },
+    radiator: { id:'zk-radiator', recipe:'radiator.kcl · 11 fins',
+      build: () => makeRadiator()
+    },
+    lid: { id:'zk-lid', recipe:'enclosureLid.kcl',
+      build: () => {
+        const g = makeShell(CAD.caseOuterWidth, CAD.lidShellHeight, CAD.caseOuterDepth, CAD.wallThickness);
+        return g;
+      }
+    },
+    display: { id:'zk-display', recipe:'displayPanel.kcl',
+      build: () => {
+        const d = CAD.display;
+        const screen = new THREE.Mesh(
+          new THREE.BoxGeometry(d.w, d.t, d.d),
+          new THREE.MeshStandardMaterial({color: 0x0a0e05, emissive: LIME, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.4})
+        );
+        return screen;
+      }
+    },
+    test: { id:'zk-test', recipe:'qa_cert.kcl',
+      build: () => new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.05, 0.05),
+        new THREE.MeshBasicMaterial({color: LIME, transparent: true, opacity: 0.0})
+      )
+    }
+  },
+  query(name){ return this.nodes[name]; }
+};
+
+/* ============================================================
+   8-STEP ASSEMBLY SEQUENCE
+   ============================================================ */
+const STEPS = [
+  { n:1, name:'BASE_PLATE',    zk:'baseplate', label:'basePlate.kcl · 460×360×3mm placed on pallet' },
+  { n:2, name:'ENCLOSURE',     zk:'enclosure', label:'enclosureBase.kcl · shell 500×400×135mm' },
+  { n:3, name:'MODULES',       zk:'modules',   label:'7 modules placed (compute/sensor/storage/comms/power/battery/secure)' },
+  { n:4, name:'RADIATOR',      zk:'radiator',  label:'radiator.kcl · 130×110mm · 11 fins · thermal stack' },
+  { n:5, name:'LID',           zk:'lid',       label:'enclosureLid.kcl · 55mm lid + gasket seal' },
+  { n:6, name:'DISPLAY',       zk:'display',   label:'displayPanel.kcl · 180×105mm · boot screen' },
+  { n:7, name:'TEST',          zk:'test',      label:'qa_cert.kcl · QA test · WORM anchor' },
+  { n:8, name:'SHIP',          zk:'test',      label:'ship · counter++ · loop restart' }
+];
+
+/* ============================================================
+   THREE CORE
+   ============================================================ */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050505);
+scene.fog = new THREE.Fog(0x050505, 8, 28);
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 100);
+camera.position.set(2.5, 2.0, 3.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.target.set(0, 0.4, 0);
+controls.minDistance = 1.5; controls.maxDistance = 12;
+controls.maxPolarAngle = 1.5;
+
+scene.add(new THREE.AmbientLight(0x1a2a08, 0.5));
+const key = new THREE.DirectionalLight(0xfff8dc, 1.6); key.position.set(4, 8, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(LIME, 0.9); rim.position.set(-4, 3, -4); scene.add(rim);
+const fill = new THREE.DirectionalLight(0x8fa830, 0.4); fill.position.set(0, 2, 6); scene.add(fill);
+
+/* Floor + grid */
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({color: 0x0a0e05, roughness: 0.95, metalness: 0.1})
+);
+floor.rotation.x = -Math.PI/2; floor.position.y = -0.001; scene.add(floor);
+
+const grid = new THREE.GridHelper(20, 40, LIME, 0x1a2a08);
+grid.material.transparent = true; grid.material.opacity = 0.18;
+scene.add(grid);
+
+/* ============================================================
+   CONVEYOR BELT
+   ============================================================ */
+const BELT_LENGTH = 6.5;
+const beltMat = new THREE.MeshStandardMaterial({color: 0x111408, roughness: 0.85, metalness: 0.2});
+const belt = new THREE.Mesh(new THREE.BoxGeometry(BELT_LENGTH + 1.5, 0.04, 0.5), beltMat);
+belt.position.set(0, 0.4, 0); scene.add(belt);
+const stripes = [];
+for (let i = 0; i < 25; i++){
+  const s = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 0.004, 0.4),
+    new THREE.MeshBasicMaterial({color: LIME, transparent: true, opacity: 0.3})
+  );
+  s.position.set(-BELT_LENGTH/2 + (i/25) * BELT_LENGTH, 0.43, 0);
+  scene.add(s); stripes.push(s);
+}
+[-0.27, 0.27].forEach(z => {
+  const rail = new THREE.Mesh(
+    new THREE.BoxGeometry(BELT_LENGTH + 1.5, 0.06, 0.03),
+    new THREE.MeshStandardMaterial({color: 0x2a3a18, metalness: 0.7, roughness: 0.3})
+  );
+  rail.position.set(0, 0.44, z); scene.add(rail);
+});
+
+/* ============================================================
+   ASSEMBLY STATION (single station where the HBK is built)
+   The conveyor moves HBK units INTO the station, the robots build them
+   in-place through the 8 steps, then the unit ships OUT.
+   ============================================================ */
+const STATION_X = 0;
+const stationPad = new THREE.Mesh(
+  new THREE.BoxGeometry(1.4, 0.02, 0.9),
+  new THREE.MeshStandardMaterial({color: 0x14180a, metalness: 0.4, roughness: 0.6})
+);
+stationPad.position.set(STATION_X, 0.48, 0); scene.add(stationPad);
+
+/* 4 robot arms around the station (one on each side except the conveyor entry) */
+const robots = [];
+const robotPositions = [
+  {x: STATION_X, z: 1.0, rotY: Math.PI},        // back
+  {x: STATION_X + 1.0, z: 0, rotY: -Math.PI/2}, // right
+  {x: STATION_X - 1.0, z: 0, rotY: Math.PI/2}   // left
+];
+
+function buildProceduralArm(idx){
+  const g = new THREE.Group();
+  const matBody = new THREE.MeshStandardMaterial({color: 0x2a3a18, metalness: 0.7, roughness: 0.4});
+  const matAccent = new THREE.MeshStandardMaterial({color: LIME, emissive: 0x4a5a00, emissiveIntensity: 0.4, metalness: 0.6, roughness: 0.4});
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.2, 16), matBody); base.position.y = 0.1; g.add(base);
+  const j1 = new THREE.Group(); j1.position.y = 0.2; g.add(j1);
+  const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), matBody); l1.position.y = 0.35; j1.add(l1);
+  const j2 = new THREE.Group(); j2.position.y = 0.7; j1.add(j2);
+  const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.55, 0.06), matBody); l2.position.y = 0.27; j2.add(l2);
+  const j3 = new THREE.Group(); j3.position.y = 0.55; j2.add(j3);
+  const end = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.1), matAccent);
+  end.position.y = 0.03; end.name = 'endEffector'; j3.add(end);
+  // joint highlights
+  const ja = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), matAccent); ja.position.y = 0.2; g.add(ja);
+  const jb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), matAccent); jb.position.y = 0.7; j1.add(jb);
+  g.scale.setScalar(0.5);
+  g.userData = {j1, j2, j3, end, idx};
+  return g;
+}
+
+robotPositions.forEach((p, i) => {
+  const r = buildProceduralArm(i);
+  r.position.set(p.x, 0.5, p.z);
+  r.rotation.y = p.rotY;
+  scene.add(r);
+  robots.push({group: r, base: p, busy: false, phase: 0, holdMesh: null, target: null, idx: i});
+});
+
+/* Station label beacons */
+[1,2,3,4,5,6,7,8].forEach(n => {
+  // small marker strip on the floor showing 8 steps
+});
+
+/* ============================================================
+   WIP UNITS — HBK nodes moving along the belt
+   ============================================================ */
+let wipUnits = [];   // {id, x, stage:[], step, locked, complete, flashT, parts:[{name, mesh}]}
+let completedUnits = 0;
+let chainSeq = 0;
+let cycleStart = null;
+let lastCycleMs = 0;
+let paused = false;
+let failClosed = false;
+const uptimeStart = Date.now();
+
+function spawnUnit(){
+  if (failClosed) return;
+  chainSeq++;
+  const unit = {
+    id: 'HBK-' + String(chainSeq).padStart(4, '0'),
+    x: -BELT_LENGTH/2 - 0.5,
+    step: 0,
+    locked: false,
+    complete: false,
+    flashT: 0,
+    parts: []
+  };
+  wipUnits.push(unit);
+  addWorm('SPAWN_UNIT', `${unit.id} · pallet placed on belt · step 1/8`);
+  if (!cycleStart) cycleStart = Date.now();
+  document.getElementById('u-flight').textContent = wipUnits.length;
+}
+
+/* Robot performs assembly step on unit */
+function performStep(robot, unit, stepIdx){
+  if (robot.busy) return false;
+  if (unit.step !== stepIdx) return false;
+  robot.busy = true;
+  robot.phase = 0;
+  robot.target = {unit, stepIdx};
+  const step = STEPS[stepIdx];
+  // Create the part mesh held above the unit
+  const zk = Zookeeper.query(step.zk);
+  const mesh = zk.build();
+  mesh.position.set(robot.base.x, 1.4, robot.base.z);
+  scene.add(mesh);
+  robot.holdMesh = mesh;
+  addWorm('ROBOT_PICK', `${unit.id} · step ${step.n}/8 · ${step.name} · recipe=${zk.recipe}`);
+  return true;
+}
+
+/* Place part on unit at correct height based on step */
+function getStackY(stepIdx, unit){
+  // Stack parts based on assembly order
+  const stepHeights = [
+    0.50,                                    // 1: basePlate (on pallet)
+    0.50 + 0.045,                            // 2: enclosure base shell (sits over basePlate)
+    0.50 + 0.045,                            // 3: modules (inside enclosure, on basePlate)
+    0.50 + 0.045 + 0.135 - 0.026,            // 4: radiator (near top of enclosure)
+    0.50 + 0.045 + 0.135,                    // 5: lid (top of base shell)
+    0.50 + 0.045 + 0.135 + 0.055,            // 6: display (on top of lid)
+    0.50 + 0.045 + 0.135 + 0.055,            // 7: test (overlay)
+    0.50 + 0.045 + 0.135 + 0.055             // 8: ship
+  ];
+  return stepHeights[stepIdx] || 0.50;
+}
+
+/* ============================================================
+   ANIMATION LOOP
+   ============================================================ */
+const clock = new THREE.Clock();
+let beltOffset = 0;
+let unitSpawnTimer = 0;
+let stepActionTimer = 0;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  // belt stripes
+  if (!paused && !failClosed){
+    beltOffset = (beltOffset + dt * 0.5) % 0.5;
+    stripes.forEach((s, i) => {
+      s.position.x = -BELT_LENGTH/2 + ((i/25) * BELT_LENGTH + beltOffset) % BELT_LENGTH;
+      s.material.opacity = 0.2 + 0.15 * Math.sin(t*4 + i);
+    });
+  }
+
+  // spawn new unit every ~6s
+  if (!paused && !failClosed){
+    unitSpawnTimer += dt;
+    if (unitSpawnTimer > 6.0){ unitSpawnTimer = 0; spawnUnit(); }
+  }
+
+  // move wip units along belt
+  if (!paused && !failClosed){
+    wipUnits.forEach(u => {
+      if (u.complete){
+        // ship off the end
+        u.x += dt * 0.8;
+        u.parts.forEach(p => { if (p.mesh) p.mesh.position.x = u.x; });
+        if (u.flashT > 0){
+          u.flashT -= dt;
+          // flash effect
+          u.parts.forEach(p => {
+            if (p.mesh && p.mesh.material){
+              p.mesh.material.emissive = p.mesh.material.emissive || new THREE.Color(LIME);
+              p.mesh.material.emissiveIntensity = 0.3 + Math.abs(Math.sin(t * 12)) * 0.7;
+            }
+          });
+        }
+        if (u.x > BELT_LENGTH/2 + 1.5){
+          u.parts.forEach(p => {
+            if (p.mesh){
+              scene.remove(p.mesh);
+              if (p.mesh.geometry) p.mesh.geometry.dispose();
+              if (p.mesh.material) p.mesh.material.dispose();
+            }
+          });
+          u.shipped = true;
+        }
+      } else {
+        // move toward station
+        if (Math.abs(u.x - STATION_X) > 0.05){
+          u.x += dt * 0.4;
+          if (u.x > STATION_X) u.x = STATION_X;
+          u.parts.forEach(p => { if (p.mesh) p.mesh.position.x = u.x; });
+        } else {
+          // at station — wait for next robot action
+          if (!u.locked && u.step < 7){
+            u.locked = true;
+            // pick a free robot
+            const freeRobots = robots.filter(r => !r.busy);
+            if (freeRobots.length > 0){
+              const robot = freeRobots[Math.floor(Math.random() * freeRobots.length)];
+              performStep(robot, u, u.step);
+            } else {
+              u.locked = false; // retry next frame
+            }
+          }
+        }
+      }
+    });
+    wipUnits = wipUnits.filter(u => !u.shipped);
+  }
+
+  // animate robots (lower arm to place, then retract)
+  if (!paused && !failClosed){
+    robots.forEach(r => {
+      if (r.busy && r.holdMesh){
+        r.phase += dt * 0.9;
+        const phase = r.phase;
+        // phase 0..1: lower toward unit
+        // phase 1..1.5: hold
+        // phase 1.5..2.5: retract
+        let armAngle, meshY;
+        if (phase < 1){
+          armAngle = phase * 0.5;
+          meshY = 1.4 - phase * 0.9;
+        } else if (phase < 1.5){
+          armAngle = 0.5;
+          meshY = 0.5;
+        } else {
+          armAngle = 0.5 - (phase - 1.5) * 0.5;
+          meshY = 0.5 + (phase - 1.5) * 0.9;
+        }
+        if (r.group.userData.j2) r.group.userData.j2.rotation.x = -armAngle;
+        if (r.group.userData.j3) r.group.userData.j3.rotation.x = armAngle * 0.5;
+        // position the held mesh above the unit (interpolate from robot to station)
+        const tx = STATION_X;
+        const tz = 0;
+        const sx = r.base.x, sz = r.base.z;
+        const k = Math.min(1, phase);
+        r.holdMesh.position.x = sx + (tx - sx) * k;
+        r.holdMesh.position.z = sz + (tz - sz) * k;
+        r.holdMesh.position.y = meshY;
+
+        if (phase >= 2.5){
+          // commit part to unit at correct stack height
+          const u = r.target.unit;
+          const stepIdx = r.target.stepIdx;
+          const step = STEPS[stepIdx];
+          const stackY = getStackY(stepIdx, u);
+          r.holdMesh.position.set(u.x, stackY, 0);
+          // for modules (step 3) the part is a group already correctly positioned internally
+          if (step.zk === 'modules' || step.zk === 'enclosure' || step.zk === 'lid'){
+            // group meshes keep their internal positions; just translate by unit.x offset
+            r.holdMesh.position.x = u.x;
+          }
+          u.parts.push({name: step.name, mesh: r.holdMesh});
+          u.step++;
+          u.locked = false;
+          addWorm('STEP_DONE', `${u.id} · step ${step.n}/8 · ${step.name} COMPLETE`);
+          // Check if unit is complete (after step 7 = TEST)
+          if (u.step >= 7){
+            u.complete = true;
+            u.flashT = 1.5;
+            completedUnits++;
+            // Trigger flash overlay
+            const flash = document.getElementById('flash-overlay');
+            flash.classList.remove('flash'); void flash.offsetWidth; flash.classList.add('flash');
+            addWorm('UNIT_COMPLETE', `${u.id} · QA PASS · ANCHOR_OK · ship · built=${completedUnits}`);
+            if (cycleStart){
+              lastCycleMs = Date.now() - cycleStart;
+              cycleStart = Date.now();
+            }
+          }
+          r.busy = false; r.phase = 0; r.holdMesh = null; r.target = null;
+          if (r.group.userData.j2) r.group.userData.j2.rotation.x = 0;
+          if (r.group.userData.j3) r.group.userData.j3.rotation.x = 0;
+        }
+      } else if (r.group.userData.j2){
+        // idle breathing
+        r.group.userData.j2.rotation.x = Math.sin(t * 1.2 + r.idx) * 0.04;
+      }
+    });
+  }
+
+  // HUD updates
+  const s = Math.floor((Date.now() - uptimeStart)/1000);
+  document.getElementById('u-up').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+  document.getElementById('u-built').textContent = completedUnits;
+  document.getElementById('u-flight').textContent = wipUnits.filter(u => !u.complete).length;
+  document.getElementById('u-seq').textContent = chainSeq;
+  if (lastCycleMs) document.getElementById('u-cycle').textContent = (lastCycleMs/1000).toFixed(1) + 's';
+  // current step = step of the most-advanced in-flight unit
+  const active = wipUnits.filter(u => !u.complete).sort((a,b) => b.step - a.step)[0];
+  const curStep = active ? (active.step + 1) : 1;
+  document.getElementById('u-step').textContent = curStep + ' / 8';
+  document.getElementById('u-prog').textContent = Math.round((curStep / 8) * 100) + '%';
+
+  renderStepsList();
+  renderZkList();
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+function renderStepsList(){
+  const active = wipUnits.filter(u => !u.complete).sort((a,b) => b.step - a.step)[0];
+  const curStep = active ? (active.step + 1) : 1;
+  document.getElementById('steps-list').innerHTML = STEPS.map(s => {
+    let cls = '', stat = 'WAIT';
+    if (s.n < curStep){ cls = 'done'; stat = '✓ DONE'; }
+    else if (s.n === curStep){ cls = 'active'; stat = 'ASSEMBLY'; }
+    const prog = s.n < curStep ? 100 : (s.n === curStep ? 50 : 0);
+    return `<div class="step-row ${cls}">
+              <span class="num">${String(s.n).padStart(2,'0')}</span>
+              <span class="name">${s.name}</span>
+              <span class="stat">${stat}</span>
+            </div>
+            <div class="step-bar"><div class="fill" style="width:${prog}%"></div></div>`;
+  }).join('');
+}
+
+function renderZkList(){
+  const html = Object.values(Zookeeper.nodes).map(n => {
+    return `<div class="zk-node"><span class="id">${n.id}</span><span class="recipe">${n.recipe}</span><span class="ok">✓</span></div>`;
+  }).join('');
+  document.getElementById('zk-list').innerHTML = html;
+}
+
+/* ============================================================
+   RESIZE
+   ============================================================ */
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* ============================================================
+   WORM TICKER
+   ============================================================ */
+const wormEvents = [];
+function hash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h>>>0).toString(16).padStart(8,'0'); }
+function addWorm(event, details){
+  const seq = wormEvents.length + 1;
+  const prev = seq > 1 ? wormEvents[seq-2].hash : '0000000000000000';
+  const payload = seq + '|' + event + '|' + (details||'') + '|' + Date.now();
+  const h = prev + hash(payload);
+  wormEvents.push({seq, event, details: details||'', hash: h, ts: new Date().toISOString().slice(11,19)});
+  renderTicker();
+  // bubble up to parent shell
+  parent.postMessage({type:'worm', event, details}, '*');
+}
+function renderTicker(){
+  const el = document.getElementById('ticker-inner');
+  const recent = wormEvents.slice(-15).reverse();
+  const html = recent.map(e => `<span>#${String(e.seq).padStart(3,'0')} <b>${e.event}</b> · <b>${e.hash.slice(-8)}</b> · ${e.ts}</span>`).join('') || '<span>AWAITING</span>';
+  el.innerHTML = `<div>${html}</div><div aria-hidden="true">${html}</div>`;
+}
+
+/* ============================================================
+   CONTROLS
+   ============================================================ */
+document.getElementById('b-pause').onclick = function(){
+  paused = !paused;
+  this.classList.toggle('on', paused);
+  this.textContent = paused ? 'RESUME' : 'PAUSE';
+  addWorm('LINE_CMD', paused ? 'PAUSE · belt halted' : 'RESUME · belt moving');
+};
+document.getElementById('b-fail').onclick = function(){
+  failClosed = !failClosed;
+  this.classList.toggle('on', failClosed);
+  document.getElementById('u-fail').textContent = failClosed ? 'TRIPPED' : 'SAFE';
+  document.getElementById('u-fail').className = 'v ' + (failClosed ? 'dim' : '');
+  if (failClosed){
+    addWorm('FAIL_CLOSED', 'SENSOR_ABSENT · assembly halted · all robots parked');
+    scene.background = new THREE.Color(0x050505);
+  } else {
+    addWorm('LINE_RECOVERED', 'fail-cleared · line resumed');
+  }
+};
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+addWorm('SYSTEM_BOOT', 'HBK-MkII manufacturing loop · zk kernel v2');
+addWorm('CAD_BIBLE', 'CAD-HBK-Mk-II · 36 .kcl recipes · frozen Rev D · case 500×400×135mm');
+addWorm('ZOOKEEPER_ONLINE', Object.keys(Zookeeper.nodes).length + ' geometry nodes · 11-fin radiator registered');
+addWorm('SEQUENCE_LOAD', '8-step assembly · basePlate→enclosure→7 modules→radiator→lid→display→test→ship');
+addWorm('ROBOTS_INIT', robots.length + ' 6-axis arms · pallets every 6s');
+addWorm('ANCHOR_AMOY', 'VVUAnchor.sol · Polygon Amoy · listen');
+
+renderZkList();
+spawnUnit();
+animate();
+</script>
+</body>
+</html>
