@@ -1,37 +1,54 @@
-# migration-momentum-maker / VVU Control
+# VVU Core Estate v1.0 — Simulation
 
-Operational digital-twin and control-plane workspace for Venture Vision Ubuntu (`venturevisionubuntu.co.za`), integrating fail-closed telemetry, WORM/receipt patterns, Clerk auth DNS, and Vercel/Cloudflare delivery.
+Vercel-deployable simulation of the VVU Core Estate v1.0 sovereign digital twin
+architecture. Built for negotiation-table demonstration under the VVU license.
 
-## Core doctrine
-- **Fail-closed / Digital Turn-Off:** if sensor/asset evidence is absent, render labeled absence (`SENSOR_ABSENT`/`ASSET_MISSING`) — never placeholder geometry, never fabricated values/states.
-- **Absence is receipted:** 15s silence → breaker trip + `SENSOR_ABSENT`; reset is receipted. See [`docs/architecture/fail-closed-empty-state.md`](docs/architecture/fail-closed-empty-state.md).
-- **No primitives law:** production twins load verified coherent assets only; missing assets fail closed.
+## Features
 
-## Key surfaces
-- `public/twin/vv-fail-closed.html` — mobile-first fail-closed demo (15s breaker, WORM terminal).
-- `public/twin/isuzu-industrial-twin.html` — consolidated single-GLB industrial twin (no puzzle/fragment rendering).
-- `public/human-twin/index.html` — human/avatar twin asset view (GLBs are inputs; assembly must stay fail-closed/coherent).
-- `src/lib/twin-surfaces.ts` + `src/app/api/vvu/twin-scenario/route.ts` — twin registry and disk-canonical artifact serving.
-- `wrangler.toml` — Worker observability (logs/invocation logs enabled, traces disabled/persist settings).
+- **WORM Ledger** — Hash-chained audit ledger with RFC 8785 canonical serialization
+- **Bayesian Fusion Engine** — Multi-channel sensor fusion with InnovationGatedKalmanFilter (≥5× gating)
+- **Single World Engine** — Four sectors, one state vector bus, fail-closed 500ms timeout
+- **Photorealistic Binding** — Three.js 3D viewer with industrial asset models
+- **Digital Twin Data Table** — Live entity state vector table
 
-## Local dev
+## Deploy to Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/divhanimajokweni-ctrl/vvu-core-estate-simulation)
+
+### Manual Deploy
+
 ```bash
-./scripts/dev.sh
-# or with Nix bun/node paths configured:
-bun run dev
+cd vercel-deploy
+npm install
+npm run build
+vercel deploy
 ```
-Build: `bun run build` (Next.js; see `package.json`).
 
-## Ops scripts (no secrets)
-- `scripts/fix-resend-dns.sh` — upserts Resend/Forge sending+DKIM/DMARC records in Cloudflare (keeps root `@` MX unless intentionally changed). Requires `CF_API_TOKEN`, `ZONE_ID`.
+### Local Development
 
-## Integrations
-- **Vercel (vvu-org):** project `workspace` (`prj_goHaZC9Tjk37iipGq3zfuUej4giu`) serves `venturevisionubuntu.co.za`/`www`; link/deploy target should be `divhanimajokweni-ctrl/migration-momentum-maker` `main`.
-- **Cloudflare:** DNS/Clerk/Resend records managed via API token with Zone DNS edit.
-- **Clerk:** CNAMEs for `accounts`, `clerk`, DKIM/clkmail as configured in Cloudflare (DNS-only, not proxied).
-- **Resend/Forge:** domain verification + DNS records; verify API requires valid `RESEND_API_KEY` and `User-Agent`.
+```bash
+cd vercel-deploy
+npm install
+npm run dev
+```
 
-## Safety
-- Never commit `.env`/secrets/tokens. Use Replit/Vercel/Cloudflare secret stores.
-- No fabricated telemetry in production tests; verify telemetry paths with existing fixtures/non-prod data.
-- Treat `vvu-ecosystem` and unrelated remotes as separate unless explicitly instructed.
+Open `http://localhost:3000`
+
+## Architecture
+
+| Module | File | Purpose |
+|--------|------|---------|
+| WORM Ledger | `pages/worm.tsx` | Hash-chained audit ledger |
+| Bayesian Fusion | `pages/bayesian.tsx` | Multi-channel sensor fusion |
+| World Engine | `pages/world.tsx` | 4-sector world state vector bus |
+
+## License
+
+MIT License — Copyright (c) 2026 Venture Vision Ubuntu (VVU)
+
+## Compliance
+
+- Fail-closed doctrine: no sensor fusion without verified consensus
+- POPIA §26: biometric data processed in volatile RAM only
+- No biometric retention beyond 60 minutes
+- Text CC-BY-4.0, code MIT
