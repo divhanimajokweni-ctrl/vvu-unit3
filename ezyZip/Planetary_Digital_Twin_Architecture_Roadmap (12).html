@@ -1,0 +1,3190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="artifact-type" content="dashboard">
+<meta name="design-style" content="aurora">
+<title>Kariega C2 · VVU Infrastructure Digital Twin</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+
+  /* Aurora surface & slate palette */
+  --background: #0c1214;
+  --surface-container-low: #111a1e;
+  --surface-container: #152024;
+  --surface-container-high: #1c2a30;
+  --glass-panel: rgba(17, 26, 30, 0.86);
+  --glass-panel-strong: rgba(12, 18, 20, 0.92);
+
+  /* Text */
+  --on-surface: #edf3f5;
+  --on-surface-variant: #94a8b0;
+
+  /* Borders */
+  --outline: #38515c;
+  --outline-variant: #213138;
+
+  /* Accents */
+  --primary: #63c7d6;
+  --on-primary: #081214;
+  --primary-container: #163840;
+  --on-primary-container: #c7f0f7;
+  --secondary: #5d7882;
+  --tertiary: #87d69b;
+  --error: #f27474;
+  --on-error: #1a0606;
+
+  /* Semantic & Data */
+  --positive: #87d69b;
+  --warning: #e8b954;
+  --focus: #63c7d6;
+  --data-1: #63c7d6;
+  --data-2: #87d69b;
+  --data-3: #e8b954;
+  --data-4: #f08c70;
+  --data-context: #415861;
+
+  /* Typography */
+  --font-headline: 'Instrument Sans', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-label: 'Geist Mono', monospace;
+  --display-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem);
+  --headline-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  --subhead-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1.0625rem);
+  --body-size: 0.9375rem;
+  --label-size: 0.75rem;
+
+  /* Shape & effects */
+  --rounded: 0.5rem;
+  --rounded-lg: 0.75rem;
+  --rounded-full: 9999px;
+  --hairline: 1px solid var(--outline-variant);
+  --hairline-strong: 1px solid var(--outline);
+  --panel-gradient: linear-gradient(180deg, rgba(22, 34, 38, 0.92) 0%, rgba(17, 26, 30, 0.92) 100%);
+  --heading-tracking: -0.025em;
+  --label-tracking: 0.06em;
+  --sage-tint: color-mix(in srgb, var(--tertiary) 14%, transparent);
+  --cyan-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+  --amber-tint: color-mix(in srgb, var(--warning) 14%, transparent);
+  --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+  --slate-tint: color-mix(in srgb, var(--secondary) 16%, transparent);
+
+  /* Spacing scale (4pt base) */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-drawer: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-drawer: 300ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Full-screen 3D Viewport */
+#map-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+  z-index: 0;
+  background: radial-gradient(circle at 55% 42%, var(--surface-container) 0%, var(--background) 76%);
+  touch-action: none;
+  user-select: none;
+}
+
+#map-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  transition: filter var(--dur-short) var(--ease-out);
+}
+
+#map-stage.is-absent canvas {
+  filter: saturate(0.28) brightness(0.86);
+}
+
+/* HUD Topbar */
+.hud-topbar {
+  position: fixed;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  right: var(--space-sm);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  pointer-events: none;
+  transition: transform var(--dur-drawer) var(--ease-drawer), opacity var(--dur-drawer) var(--ease-out);
+}
+
+.hud-topbar.is-clean-hidden {
+  transform: translateY(-130%);
+  opacity: 0;
+}
+
+.hud-bar-cluster {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  background: var(--glass-panel-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: var(--hairline);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-xs) var(--space-sm);
+  min-height: 44px;
+}
+
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-xs);
+}
+
+.brand-title {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: var(--subhead-size);
+  font-weight: 600;
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.15;
+  color: var(--on-surface);
+}
+
+.brand-sub {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  letter-spacing: 0.02em;
+}
+
+.hud-telemetry-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  padding: 0 var(--space-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-telemetry-strip strong {
+  color: var(--on-surface);
+  font-weight: 600;
+}
+
+.fsm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 4px var(--space-sm);
+  border-radius: var(--rounded);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  border: var(--hairline);
+  background: var(--slate-tint);
+  color: var(--on-surface-variant);
+}
+
+.fsm-pill[data-state="NOMINAL"] {
+  background: var(--sage-tint);
+  color: var(--tertiary);
+  border-color: color-mix(in srgb, var(--tertiary) 40%, transparent);
+}
+
+.fsm-pill[data-state="CANDIDATE_ANOMALY"],
+.fsm-pill[data-state="CORROBORATING"] {
+  background: var(--amber-tint);
+  color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+}
+
+.fsm-pill[data-state="VERIFIED_LEAK"] {
+  background: var(--error-tint);
+  color: var(--error);
+  border-color: color-mix(in srgb, var(--error) 45%, transparent);
+}
+
+.btn-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--rounded);
+  border: var(--hairline-strong);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+  white-space: nowrap;
+}
+
+.btn-chip:hover {
+  background: var(--surface-container-high);
+  border-color: var(--primary);
+}
+
+.btn-chip.is-active {
+  background: var(--primary-container);
+  border-color: var(--primary);
+  color: var(--on-primary-container);
+}
+
+/* Sliding Left Command Workspace Drawer */
+.hud-drawer {
+  position: fixed;
+  top: 64px;
+  bottom: 64px;
+  left: var(--space-sm);
+  width: min(410px, calc(100vw - 1rem));
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  background: var(--glass-panel);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: var(--hairline);
+  border-radius: var(--rounded-lg);
+  overflow: hidden;
+  transform: translateX(0);
+  opacity: 1;
+  transition: transform var(--dur-drawer) var(--ease-drawer), opacity var(--dur-drawer) var(--ease-out);
+}
+
+.hud-drawer.is-collapsed {
+  transform: translateX(calc(-100% - 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--hairline);
+  background: var(--surface-container-low);
+}
+
+.drawer-header-title {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+/* 5-Tab Workspace Navigation */
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: var(--space-xs);
+  background: var(--background);
+  border-bottom: var(--hairline);
+}
+
+.tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: var(--space-xs) 2px;
+  border: 1px solid transparent;
+  border-radius: var(--rounded);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+
+.tab-btn:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.tab-btn.is-active {
+  background: var(--primary-container);
+  border-color: var(--outline);
+  color: var(--on-primary-container);
+}
+
+.drawer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.tab-panel {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.tab-panel.is-active {
+  display: flex;
+}
+
+.panel {
+  background: var(--panel-gradient);
+  border: var(--hairline);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.section-kicker {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.state-hero {
+  font-family: var(--font-headline);
+  font-size: var(--display-size);
+  font-weight: 600;
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.1;
+  color: var(--on-surface-variant);
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.metric-tile {
+  background: var(--background);
+  border: var(--hairline);
+  border-radius: var(--rounded);
+  padding: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: var(--label-tracking);
+  color: var(--on-surface-variant);
+}
+
+.metric-value {
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--heading-tracking);
+  color: var(--on-surface);
+}
+
+.metric-sub {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+
+/* Form Controls & Recessed Wells */
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+
+.field-label-row strong {
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.well-input,
+.well-select {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--background);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded);
+  color: var(--on-surface);
+  font-family: var(--font-label);
+  font-size: var(--body-size);
+}
+
+.well-select {
+  padding-right: var(--space-lg);
+}
+
+.well-range {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.inject-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  align-items: end;
+}
+
+.btn-row {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border-radius: var(--rounded);
+  font-family: var(--font-headline);
+  font-size: var(--body-size);
+  font-weight: 600;
+  cursor: pointer;
+  border: var(--hairline-strong);
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  flex: 1 1 auto;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.btn-primary:hover {
+  background: var(--on-primary-container);
+}
+
+.btn-secondary {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.btn-secondary:hover {
+  background: var(--surface-container-high);
+  border-color: var(--primary);
+}
+
+.btn-danger {
+  background: var(--error-tint);
+  color: var(--error);
+  border-color: color-mix(in srgb, var(--error) 45%, transparent);
+}
+
+.btn-danger:hover {
+  background: color-mix(in srgb, var(--error) 24%, transparent);
+}
+
+/* Charts & Wells */
+.chart-well {
+  background: var(--background);
+  border: var(--hairline);
+  border-radius: var(--rounded);
+  padding: var(--space-sm);
+  min-height: 112px;
+}
+
+.sensor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.sensor-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  background: var(--background);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  cursor: pointer;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+
+.sensor-toggle.is-offline {
+  border-color: color-mix(in srgb, var(--error) 55%, transparent);
+  background: var(--error-tint);
+}
+
+.sensor-badge {
+  padding: 2px 6px;
+  border-radius: var(--rounded);
+  background: var(--sage-tint);
+  color: var(--tertiary);
+  font-weight: 600;
+}
+
+.sensor-toggle.is-offline .sensor-badge {
+  background: var(--error-tint);
+  color: var(--error);
+}
+
+/* FSM Track & WORM Log */
+.doctrine-banner {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--rounded);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  background: var(--cyan-tint);
+  font-size: var(--label-size);
+  font-family: var(--font-label);
+  color: var(--on-primary-container);
+}
+
+.doctrine-banner.is-halt {
+  border-color: color-mix(in srgb, var(--error) 45%, transparent);
+  background: var(--error-tint);
+  color: var(--error);
+}
+
+.fsm-track {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fsm-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--rounded);
+  background: var(--background);
+  border: var(--hairline);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+
+.fsm-step.is-current {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 600;
+}
+
+.worm-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.worm-entry {
+  background: var(--background);
+  border: var(--hairline);
+  border-radius: var(--rounded);
+  padding: var(--space-xs) var(--space-sm);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.worm-entry-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.worm-entry-hash {
+  color: var(--on-surface-variant);
+  word-break: break-all;
+}
+
+/* Observation Table */
+.obs-table-wrap {
+  overflow-x: auto;
+}
+
+.obs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.obs-table th {
+  text-align: left;
+  padding: var(--space-xs);
+  color: var(--on-surface-variant);
+  border-bottom: var(--hairline-strong);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.obs-table td {
+  padding: var(--space-xs);
+  border-bottom: var(--hairline);
+  color: var(--on-surface);
+}
+
+/* Sliding Right Node & Precinct Inspector */
+.hud-inspector {
+  position: fixed;
+  top: 64px;
+  right: var(--space-sm);
+  width: min(310px, calc(100vw - 1rem));
+  max-height: calc(100vh - 136px);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  background: var(--glass-panel);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: var(--hairline);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md);
+  overflow-y: auto;
+  transform: translateX(0);
+  opacity: 1;
+  transition: transform var(--dur-drawer) var(--ease-drawer), opacity var(--dur-drawer) var(--ease-out);
+}
+
+.hud-inspector.is-collapsed {
+  transform: translateX(calc(100% + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.inspector-title {
+  margin: 2px 0 0;
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 600;
+  letter-spacing: var(--heading-tracking);
+}
+
+.row-kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  border-bottom: var(--hairline);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+}
+
+.row-kv span {
+  color: var(--on-surface-variant);
+}
+
+.row-kv strong {
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floating Edge Reopen Handles */
+.reopen-handle {
+  position: fixed;
+  top: 50%;
+  z-index: 18;
+  min-width: 34px;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-panel-strong);
+  backdrop-filter: blur(14px);
+  border: var(--hairline-strong);
+  color: var(--primary);
+  font-family: var(--font-headline);
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--dur-drawer) var(--ease-drawer), opacity var(--dur-short) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+
+.reopen-handle:hover {
+  background: var(--surface-container-high);
+}
+
+.reopen-handle.left {
+  left: 0;
+  border-left: none;
+  border-radius: 0 var(--rounded-lg) var(--rounded-lg) 0;
+  transform: translate(-100%, -50%);
+}
+
+.reopen-handle.left.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+}
+
+.reopen-handle.right {
+  right: 0;
+  border-right: none;
+  border-radius: var(--rounded-lg) 0 0 var(--rounded-lg);
+  transform: translate(100%, -50%);
+}
+
+.reopen-handle.right.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+}
+
+/* Bottom Node Strip */
+.hud-bottombar {
+  position: fixed;
+  bottom: var(--space-sm);
+  left: var(--space-sm);
+  right: var(--space-sm);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  pointer-events: none;
+  transition: transform var(--dur-drawer) var(--ease-drawer), opacity var(--dur-drawer) var(--ease-out);
+}
+
+.hud-bottombar.is-clean-hidden {
+  transform: translateY(130%);
+  opacity: 0;
+}
+
+.node-strip {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  overflow-x: auto;
+  background: var(--glass-panel-strong);
+  backdrop-filter: blur(16px);
+  border: var(--hairline);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-xs);
+  max-width: 100%;
+}
+
+.node-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--rounded);
+  border: var(--hairline);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.node-pill:hover {
+  border-color: var(--primary);
+  color: var(--on-surface);
+}
+
+.node-pill.is-active {
+  background: var(--primary-container);
+  border-color: var(--primary);
+  color: var(--on-primary-container);
+}
+
+.node-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--rounded-full);
+  background: var(--tertiary);
+}
+
+.node-pill.is-absent .node-dot { background: var(--secondary); }
+.node-pill.is-candidate .node-dot { background: var(--warning); }
+.node-pill.is-alert .node-dot { background: var(--error); }
+
+.spatial-badge {
+  pointer-events: auto;
+  background: var(--glass-panel-strong);
+  backdrop-filter: blur(16px);
+  border: var(--hairline);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-xs) var(--space-sm);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
+/* Exit Clean View Floating Pill */
+.exit-clean-pill {
+  position: fixed;
+  top: var(--space-md);
+  left: 50%;
+  z-index: 30;
+  transform: translate(-50%, -140%);
+  opacity: 0;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border-radius: var(--rounded-full);
+  background: var(--glass-panel-strong);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--primary);
+  color: var(--on-primary-container);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--dur-drawer) var(--ease-drawer), opacity var(--dur-short) var(--ease-out);
+}
+
+.exit-clean-pill.is-visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Hover Picking Tooltip (gated by elementFromPoint) */
+.map-tooltip {
+  position: fixed;
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(12px, 12px);
+  background: var(--glass-panel-strong);
+  backdrop-filter: blur(14px);
+  border: var(--hairline-strong);
+  border-radius: var(--rounded);
+  padding: var(--space-xs) var(--space-sm);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface);
+  max-width: 260px;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+.map-tooltip.is-visible {
+  opacity: 1;
+}
+
+.map-tooltip-title {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 2px;
+}
+
+/* Mobile Touch Switcher (<860px) */
+.mobile-switcher {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .hud-telemetry-strip,
+  .spatial-badge {
+    display: none;
+  }
+
+  .mobile-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hud-drawer,
+  .hud-inspector {
+    top: 60px;
+    bottom: 62px;
+    left: var(--space-sm);
+    right: var(--space-sm);
+    width: auto;
+    max-height: none;
+  }
+
+  .hud-inspector.is-collapsed {
+    transform: translateX(calc(100% + 24px));
+  }
+}
+
+@media (max-width: 640px) {
+  .metric-grid,
+  .inject-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hud-topbar {
+    gap: var(--space-xs);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="map-stage" aria-label="3D Gqeberha infrastructure digital twin viewport"></div>
+
+<!-- Top Command Bar -->
+<header class="hud-topbar" id="hud-topbar">
+  <div class="hud-bar-cluster">
+    <button class="btn-chip is-active" id="btn-toggle-drawer" type="button" onclick="toggleDrawer()">
+      <i data-lucide="panel-left" style="width:14px;height:14px;"></i>
+      <span id="btn-toggle-drawer-text">Workspace</span>
+    </button>
+    <div class="brand-block">
+      <h1 class="brand-title">Kariega C2 · VVU Twin</h1>
+      <span class="brand-sub">Gqeberha DN300 uPVC · 11.80 km Corridor</span>
+    </div>
+    <span class="fsm-pill" id="top-fsm-pill" data-state="SENSOR_ABSENT">
+      <span id="top-fsm-text">SENSOR_ABSENT · UNDEFINED</span>
+    </span>
+  </div>
+
+  <div class="hud-bar-cluster">
+    <div class="hud-telemetry-strip">
+      <span>WORM <strong id="hud-worm-head">GENESIS</strong></span>
+      <span>SEQ <strong id="hud-worm-seq">0</strong></span>
+      <span>AZ <strong id="hud-az">214.0°</strong></span>
+      <span>EL <strong id="hud-el">+34.0°</strong></span>
+    </div>
+    <div class="mobile-switcher" aria-label="Mobile panel switcher">
+      <button class="btn-chip is-active" id="mob-btn-drawer" type="button" onclick="switchMobileDrawer('drawer')">Console</button>
+      <button class="btn-chip" id="mob-btn-inspector" type="button" onclick="switchMobileDrawer('inspector')">Node</button>
+      <button class="btn-chip" id="mob-btn-map" type="button" onclick="switchMobileDrawer('map')">3D Map</button>
+    </div>
+    <button class="btn-chip is-active" id="btn-toggle-inspector" type="button" onclick="toggleInspector()">
+      <i data-lucide="radar" style="width:14px;height:14px;"></i>
+      <span>Inspector</span>
+    </button>
+    <button class="btn-chip" id="btn-clean-view" type="button" onclick="enterCleanView()">
+      <i data-lucide="maximize-2" style="width:14px;height:14px;"></i>
+      <span>Clean View</span>
+    </button>
+  </div>
+</header>
+
+<!-- Floating Edge Reopen Handles -->
+<button class="reopen-handle left" id="reopen-left" type="button" aria-label="Reopen Command Workspace" onclick="toggleDrawer(true)">&#8250;</button>
+<button class="reopen-handle right" id="reopen-right" type="button" aria-label="Reopen Node Inspector" onclick="toggleInspector(true)">&#8249;</button>
+
+<!-- Clean View Exit Pill -->
+<button class="exit-clean-pill" id="btn-exit-clean" type="button" onclick="exitCleanView()">
+  <i data-lucide="minimize-2" style="width:14px;height:14px;"></i>
+  <span>Exit Clean View</span>
+</button>
+
+<!-- Left Sliding Command Workspace Drawer -->
+<aside class="hud-drawer" id="hud-drawer" aria-label="Command Workspace">
+  <div class="drawer-header">
+    <span class="drawer-header-title">Command Workspace · 5-Pane Kernel</span>
+    <button class="btn-chip" type="button" onclick="toggleDrawer(false)" aria-label="Collapse Workspace">
+      <i data-lucide="chevron-left" style="width:14px;height:14px;"></i>
+    </button>
+  </div>
+
+  <nav class="drawer-tabs" role="tablist">
+    <button class="tab-btn is-active" data-tab="c2" type="button" onclick="selectTab('c2')">
+      <i data-lucide="activity" style="width:14px;height:14px;"></i>
+      <span>C2</span>
+    </button>
+    <button class="tab-btn" data-tab="hbk" type="button" onclick="selectTab('hbk')">
+      <i data-lucide="radar" style="width:14px;height:14px;"></i>
+      <span>HBK</span>
+    </button>
+    <button class="tab-btn" data-tab="fsm" type="button" onclick="selectTab('fsm')">
+      <i data-lucide="shield-check" style="width:14px;height:14px;"></i>
+      <span>FSM</span>
+    </button>
+    <button class="tab-btn" data-tab="inject" type="button" onclick="selectTab('inject')">
+      <i data-lucide="flask-conical" style="width:14px;height:14px;"></i>
+      <span>Inject</span>
+    </button>
+    <button class="tab-btn" data-tab="data" type="button" onclick="selectTab('data')">
+      <i data-lucide="table-2" style="width:14px;height:14px;"></i>
+      <span>Data</span>
+    </button>
+  </nav>
+
+  <div class="drawer-body">
+    <!-- TAB 1: C2 SITUATION -->
+    <section class="tab-panel is-active" data-panel="c2">
+      <div class="panel">
+        <h2 class="section-kicker">Corridor Epistemic State</h2>
+        <div class="state-hero" id="c2-state-big">SENSOR_ABSENT</div>
+        <div class="brand-sub" id="c2-state-note">Awaiting hardware packet (No-Primitives Law enforced)</div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Primary Readouts</h2>
+        <div class="metric-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Pressure</span>
+            <span class="metric-value" id="c2-pressure">—</span>
+            <span class="metric-sub" id="c2-pressure-sub">no packet</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Flow Rate</span>
+            <span class="metric-value" id="c2-flow">—</span>
+            <span class="metric-sub" id="c2-flow-sub">no packet</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Fluid Temp</span>
+            <span class="metric-value" id="c2-temp">—</span>
+            <span class="metric-sub">DS18B20 probe</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Source</span>
+            <span class="metric-value" id="c2-source">UNVERIFIED</span>
+            <span class="metric-sub">provenance</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">360° / Pole-to-Pole Camera Orbit</h2>
+        <div class="field-group">
+          <label class="field-label-row" for="slider-az">
+            <span>Azimuth (0°–360°)</span>
+            <strong id="val-az">214.0°</strong>
+          </label>
+          <input type="range" id="slider-az" class="well-range" min="0" max="360" step="0.5" value="214" oninput="syncCameraFromSliders()">
+        </div>
+        <div class="field-group">
+          <label class="field-label-row" for="slider-el">
+            <span>Elevation (-88° to +88°)</span>
+            <strong id="val-el">+34.0°</strong>
+          </label>
+          <input type="range" id="slider-el" class="well-range" min="-88" max="88" step="0.5" value="34" oninput="syncCameraFromSliders()">
+        </div>
+        <div class="field-group">
+          <label class="field-label-row" for="slider-exag">
+            <span>Building Height Scale</span>
+            <strong id="val-exag">1.0×</strong>
+          </label>
+          <input type="range" id="slider-exag" class="well-range" min="0.5" max="2.5" step="0.1" value="1.0" oninput="setBuildingExaggeration(this.value)">
+        </div>
+        <button class="btn btn-secondary" type="button" onclick="resetCameraView()">
+          <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
+          <span>Reset Orbit View</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: HBK INTELLIGENCE -->
+    <section class="tab-panel" data-panel="hbk">
+      <div class="panel">
+        <h2 class="section-kicker">Hydro-Bayesian Kernel Mk-II</h2>
+        <div class="metric-grid">
+          <div class="metric-tile">
+            <span class="metric-label">r95 Search Radius</span>
+            <span class="metric-value" id="hbk-radius">10,000 m</span>
+            <span class="metric-sub" id="hbk-radius-note">Baseline prior</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Est. Chainage</span>
+            <span class="metric-value" id="hbk-est">UNDEFINED</span>
+            <span class="metric-sub" id="hbk-est-note">No active anomaly</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">SIR Particles</span>
+            <span class="metric-value">250</span>
+            <span class="metric-sub">Sequential Monte Carlo</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Acoustic Velocity</span>
+            <span class="metric-value">1,480 m/s</span>
+            <span class="metric-sub">DN300 uPVC wave</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Uncertainty r95 Narrowing Curve</h2>
+        <div class="chart-well">
+          <svg id="hbk-svg" viewBox="0 0 340 100" width="100%" height="100" aria-label="HBK r95 uncertainty convergence chart">
+            <line x1="34" y1="12" x2="332" y2="12" stroke="var(--outline-variant)" stroke-width="1"></line>
+            <line x1="34" y1="48" x2="332" y2="48" stroke="var(--outline-variant)" stroke-width="1"></line>
+            <line x1="34" y1="84" x2="332" y2="84" stroke="var(--tertiary)" stroke-width="1" stroke-dasharray="4 3"></line>
+            <text x="2" y="15" fill="var(--on-surface-variant)" font-family="Geist Mono, monospace" font-size="8">10k m</text>
+            <text x="2" y="51" fill="var(--on-surface-variant)" font-family="Geist Mono, monospace" font-size="8">2.5k</text>
+            <text x="2" y="87" fill="var(--tertiary)" font-family="Geist Mono, monospace" font-size="8">500 m</text>
+            <path id="hbk-area-path" d="" fill="var(--cyan-tint)"></path>
+            <path id="hbk-line-path" d="" fill="none" stroke="var(--primary)" stroke-width="2"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Sensor Fusion Channels</h2>
+        <div class="sensor-grid">
+          <button class="sensor-toggle" data-sensor="P" type="button" onclick="toggleSensorChannel('P')">
+            <span>P · Pressure</span>
+            <span class="sensor-badge" id="badge-P">LIVE</span>
+          </button>
+          <button class="sensor-toggle" data-sensor="F" type="button" onclick="toggleSensorChannel('F')">
+            <span>F · Flow</span>
+            <span class="sensor-badge" id="badge-F">LIVE</span>
+          </button>
+          <button class="sensor-toggle" data-sensor="A" type="button" onclick="toggleSensorChannel('A')">
+            <span>A · Acoustic</span>
+            <span class="sensor-badge" id="badge-A">LIVE</span>
+          </button>
+          <button class="sensor-toggle" data-sensor="T" type="button" onclick="toggleSensorChannel('T')">
+            <span>T · Temp</span>
+            <span class="sensor-badge" id="badge-T">LIVE</span>
+          </button>
+        </div>
+        <span class="brand-sub">Click any channel to simulate hardware dropout (fail-closed, zero interpolation).</span>
+      </div>
+    </section>
+
+    <!-- TAB 3: FSM AUTHORITY & WORM LEDGER -->
+    <section class="tab-panel" data-panel="fsm">
+      <div class="doctrine-banner" id="doctrine-banner">
+        <strong>No Invented Certainty:</strong> single-witness anomalies remain <code>CANDIDATE</code> until corroborated.
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">FSM State Machine</h2>
+        <div class="fsm-track" id="fsm-track">
+          <div class="fsm-step" data-fsm="NOMINAL"><span>01 · NOMINAL</span><span>Corroborated</span></div>
+          <div class="fsm-step" data-fsm="CANDIDATE_ANOMALY"><span>02 · CANDIDATE_ANOMALY</span><span>1 witness</span></div>
+          <div class="fsm-step" data-fsm="CORROBORATING"><span>03 · CORROBORATING</span><span>HBK fusing</span></div>
+          <div class="fsm-step" data-fsm="VERIFIED_LEAK"><span>04 · VERIFIED_LEAK</span><span>2+ witnesses · ≤500 m</span></div>
+          <div class="fsm-step is-current" data-fsm="SENSOR_ABSENT"><span>05 · SENSOR_ABSENT</span><span>Fail-closed</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Immutable WORM &amp; Merkle Root</h2>
+        <div class="row-kv"><span>Sequence</span><strong id="worm-seq-val">0</strong></div>
+        <div class="row-kv"><span>Tip Hash</span><strong id="worm-head-val">GENESIS</strong></div>
+        <div class="row-kv"><span>Merkle Root</span><strong id="worm-merkle-val">00000000…</strong></div>
+        <div class="row-kv"><span>Integrity</span><strong id="worm-integrity-val">UNVERIFIED</strong></div>
+        <button class="btn btn-secondary" type="button" onclick="exportWormJsonl()">
+          <i data-lucide="download" style="width:14px;height:14px;"></i>
+          <span>Export WORM .jsonl</span>
+        </button>
+        <div class="worm-log" id="worm-log"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: INJECTION BENCH -->
+    <section class="tab-panel" data-panel="inject">
+      <div class="doctrine-banner">
+        Bench testing sets <code>source: BENCH</code> — strictly separated from live field hardware.
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Burst &amp; Leak Rate Simulation</h2>
+        <div class="field-group">
+          <label class="field-label-row" for="slider-leak-rate">
+            <span>Simulated Leak Rate</span>
+            <strong id="val-leak-rate">6.5 L/s</strong>
+          </label>
+          <input type="range" id="slider-leak-rate" class="well-range" min="1.0" max="15.0" step="0.5" value="6.5" oninput="setLeakRate(this.value)">
+        </div>
+        <div class="field-group">
+          <label class="field-label-row" for="slider-fault-km">
+            <span>Fault Chainage Position</span>
+            <strong id="val-fault-km">6.10 km</strong>
+          </label>
+          <input type="range" id="slider-fault-km" class="well-range" min="0.5" max="11.5" step="0.1" value="6.1" oninput="setFaultKm(this.value)">
+        </div>
+        <div class="field-group">
+          <label class="field-label-row" for="inj-fault-mode"><span>Fault Trigger Mode</span></label>
+          <select id="inj-fault-mode" class="well-select" onchange="setFaultMode(this.value)">
+            <option value="nominal">Nominal Steady Flow</option>
+            <option value="leak">Pipe Burst / Hydraulic Leak</option>
+            <option value="cavitation">Valve Cavitation Signature</option>
+            <option value="pressure">PRV Head-Loss Drop</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Inject Telemetry Packet</h2>
+        <div class="field-group">
+          <label class="field-label-row" for="inj-node"><span>Target Node</span></label>
+          <select id="inj-node" class="well-select">
+            <option value="N1">N1 · Bird St / Donkin (0.00 km)</option>
+            <option value="N2">N2 · Richmond Hill (2.45 km)</option>
+            <option value="N3" selected>N3 · Neave / Korsten (6.10 km)</option>
+            <option value="N4">N4 · Struandale S. (9.65 km)</option>
+            <option value="N5">N5 · Struandale/Kariega (11.80 km)</option>
+          </select>
+        </div>
+        <div class="inject-row">
+          <div class="field-group">
+            <label class="field-label-row" for="inj-p"><span>Pressure (bar)</span></label>
+            <input id="inj-p" class="well-input" type="number" step="0.05" value="4.25">
+          </div>
+          <div class="field-group">
+            <label class="field-label-row" for="inj-t"><span>Temp (°C)</span></label>
+            <input id="inj-t" class="well-input" type="number" step="0.1" value="18.4">
+          </div>
+          <div class="field-group">
+            <label class="field-label-row" for="inj-vib"><span>Vib Events</span></label>
+            <input id="inj-vib" class="well-input" type="number" step="1" value="0">
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label-row" for="inj-state"><span>Packet Verdict</span></label>
+          <select id="inj-state" class="well-select">
+            <option value="PASS">PASS</option>
+            <option value="SUSPECT">SUSPECT</option>
+            <option value="FAIL">FAIL</option>
+            <option value="SENSOR_ABSENT">SENSOR_ABSENT</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" onclick="injectCustomPacket()">
+            <i data-lucide="zap" style="width:14px;height:14px;"></i>
+            <span>Inject Packet</span>
+          </button>
+          <button class="btn btn-secondary" id="btn-reset-all" type="button" onclick="resetAllState(this)">
+            <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
+            <span>Reset All</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Bench Verification Sequences</h2>
+        <div class="btn-row">
+          <button class="btn btn-secondary" type="button" onclick="runSeqNominal()">3× PASS (Nominal)</button>
+          <button class="btn btn-secondary" type="button" onclick="runSeqSuspect()">1× SUSPECT (Candidate)</button>
+        </div>
+        <button class="btn btn-danger" type="button" onclick="runSeqVerifiedLeak()">2× FAIL (Verified Leak)</button>
+      </div>
+    </section>
+
+    <!-- TAB 5: DATA & CORRIDOR OBSERVATIONS -->
+    <section class="tab-panel" data-panel="data">
+      <div class="panel">
+        <h2 class="section-kicker">Corridor Nodes N1–N5 Matrix</h2>
+        <div class="obs-table-wrap">
+          <table class="obs-table">
+            <thead>
+              <tr>
+                <th>Node</th>
+                <th>km</th>
+                <th>P (bar)</th>
+                <th>F (L/s)</th>
+                <th>Src</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody id="data-nodes-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Simulate Node Dropout</h2>
+        <div class="sensor-grid" id="node-dropout-grid"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-kicker">Gqeberha Precinct Massing</h2>
+        <div class="row-kv"><span>Extruded Buildings</span><strong id="data-bldg-count">0</strong></div>
+        <div class="row-kv"><span>Max Structure Height</span><strong id="data-bldg-max">52 m</strong></div>
+        <div class="row-kv"><span>Corridor Span</span><strong>11.80 km · DN300</strong></div>
+        <div class="row-kv"><span>Spatial Frame</span><strong>WGS84 → Local m</strong></div>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<!-- Right Sliding Node Inspector -->
+<aside class="hud-inspector" id="hud-inspector" aria-label="Node Inspector">
+  <div class="inspector-head">
+    <div>
+      <div class="section-kicker" id="insp-kicker">CORRIDOR NODE N3</div>
+      <h2 class="inspector-title" id="insp-title">Neave / Korsten</h2>
+      <div class="brand-sub" id="insp-coords">25.5855°E, -33.9180°S · 6.10 km</div>
+    </div>
+    <button class="btn-chip" type="button" onclick="toggleInspector(false)" aria-label="Collapse Inspector">
+      <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+    </button>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric-tile">
+      <span class="metric-label">Pressure</span>
+      <span class="metric-value" id="insp-p">—</span>
+    </div>
+    <div class="metric-tile">
+      <span class="metric-label">Flow</span>
+      <span class="metric-value" id="insp-f">—</span>
+    </div>
+  </div>
+
+  <div class="row-kv"><span>Elevation</span><strong id="insp-elev">38 m ASL</strong></div>
+  <div class="row-kv"><span>Acoustic</span><strong id="insp-acoustic">—</strong></div>
+  <div class="row-kv"><span>Temperature</span><strong id="insp-temp">—</strong></div>
+  <div class="row-kv"><span>Epistemic</span><strong id="insp-epistemic">UNDEFINED</strong></div>
+  <div class="row-kv"><span>Provenance</span><strong id="insp-provenance">SENSOR_ABSENT</strong></div>
+
+  <button class="btn btn-secondary" type="button" onclick="focusNode(state.selectedNode)">
+    <i data-lucide="crosshair" style="width:14px;height:14px;"></i>
+    <span>Center Orbit on Node</span>
+  </button>
+</aside>
+
+<!-- Bottom Node Quick Strip -->
+<footer class="hud-bottombar" id="hud-bottombar">
+  <div class="node-strip" id="node-strip" aria-label="Pipeline Nodes N1 to N5"></div>
+  <div class="spatial-badge">Drag: 360° Orbit · 2-Finger Pinch / Scroll: Zoom · Hover: Inspect</div>
+</footer>
+
+<!-- Hover Picking Tooltip -->
+<div class="map-tooltip" id="map-tooltip" role="status" aria-live="polite">
+  <div class="map-tooltip-title" id="tooltip-title">Structure</div>
+  <div id="tooltip-body"></div>
+</div>
+
+<api-shim></api-shim>
+<script>
+// =========================================================================
+// 1. CONSTANTS & GQEBERHA GEODETIC DATA
+// =========================================================================
+var CORRIDOR_KM = 11.80;
+var GENESIS_HASH = '0'.repeat(64);
+var CENTER_LAT = -33.9180;
+var CENTER_LON = 25.5855;
+var GEO_SCALE = 0.015;
+var ELEV_SCALE = 0.16;
+
+var NODES = [
+  { id: 'N1', name: `Bird St / Donkin`, km: 0.00, p: 4.80, f: 42.0, t: 18.2, elevM: 64, lat: -33.9628, lon: 25.6190 },
+  { id: 'N2', name: `Richmond Hill`, km: 2.45, p: 4.55, f: 38.5, t: 18.3, elevM: 46, lat: -33.9510, lon: 25.6050 },
+  { id: 'N3', name: `Neave / Korsten`, km: 6.10, p: 4.25, f: 34.0, t: 18.4, elevM: 38, lat: -33.9180, lon: 25.5855 },
+  { id: 'N4', name: `Struandale S.`, km: 9.65, p: 3.95, f: 27.0, t: 18.6, elevM: 58, lat: -33.8920, lon: 25.5710 },
+  { id: 'N5', name: `Struandale / Kariega`, km: 11.80, p: 3.70, f: 22.0, t: 19.1, elevM: 71, lat: -33.8740, lon: 25.5620 }
+];
+
+var LANDMARKS = [
+  { id: 'BLDG-001', name: `Donkin Reserve Lighthouse`, precinct: `Central / Donkin`, category: `heritage`, lat: -33.9615, lon: 25.6202, w: 12, d: 12, heightM: 22, levels: 4 },
+  { id: 'BLDG-002', name: `Campanile Memorial Tower`, precinct: `Central / Harbour`, category: `heritage`, lat: -33.9622, lon: 25.6238, w: 9, d: 9, heightM: 52, levels: 12 },
+  { id: 'BLDG-003', name: `Reserve Bank Precinct Tower`, precinct: `Central CBD`, category: `commercial`, lat: -33.9635, lon: 25.6178, w: 20, d: 18, heightM: 48, levels: 14 },
+  { id: 'BLDG-004', name: `Feather Market Centre`, precinct: `Central CBD`, category: `heritage`, lat: -33.9602, lon: 25.6194, w: 28, d: 20, heightM: 18, levels: 3 },
+  { id: 'BLDG-005', name: `Athenaeum Cultural Hall`, precinct: `Central / Bird St`, category: `heritage`, lat: -33.9642, lon: 25.6162, w: 18, d: 15, heightM: 14, levels: 3 },
+  { id: 'BLDG-006', name: `St George's Hospital Block`, precinct: `Central West`, category: `campus`, lat: -33.9655, lon: 25.6120, w: 26, d: 22, heightM: 26, levels: 7 },
+  { id: 'BLDG-007', name: `Richmond Hill Terrace`, precinct: `Richmond Hill`, category: `residential`, lat: -33.9518, lon: 25.6062, w: 18, d: 14, heightM: 15, levels: 4 },
+  { id: 'BLDG-008', name: `North End PRV Chamber`, precinct: `North End`, category: `industrial`, lat: -33.9395, lon: 25.5990, w: 16, d: 16, heightM: 12, levels: 2 },
+  { id: 'BLDG-009', name: `Korsten Distribution Hub`, precinct: `Neave / Korsten`, category: `industrial`, lat: -33.9195, lon: 25.5868, w: 32, d: 24, heightM: 16, levels: 3 },
+  { id: 'BLDG-010', name: `Livingstone Clinical Wing`, precinct: `Korsten`, category: `campus`, lat: -33.9152, lon: 25.5825, w: 28, d: 20, heightM: 28, levels: 8 },
+  { id: 'BLDG-011', name: `Algoa Park Bulk Pump House`, precinct: `Struandale S.`, category: `industrial`, lat: -33.8935, lon: 25.5724, w: 24, d: 20, heightM: 14, levels: 3 },
+  { id: 'BLDG-012', name: `Struandale Assembly Plant`, precinct: `Struandale Industrial`, category: `industrial`, lat: -33.8752, lon: 25.5635, w: 42, d: 30, heightM: 19, levels: 4 }
+];
+
+// Deterministic PRNG for procedural Gqeberha urban massing blocks
+function mulberry32(seed) {
+  return function() {
+    var t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function latLonToScene(lat, lon, elevM) {
+  var mPerDegLat = 110574;
+  var mPerDegLon = 111320 * Math.cos(CENTER_LAT * Math.PI / 180);
+  var x = (lon - CENTER_LON) * mPerDegLon * GEO_SCALE;
+  var z = -(lat - CENTER_LAT) * mPerDegLat * GEO_SCALE;
+  var y = (elevM || 0) * ELEV_SCALE;
+  return new THREE.Vector3(x, y, z);
+}
+
+function kmToLatLon(km) {
+  var clamped = Math.max(0, Math.min(CORRIDOR_KM, km));
+  for (var i = 0; i < NODES.length - 1; i++) {
+    var a = NODES[i], b = NODES[i + 1];
+    if (clamped >= a.km && clamped <= b.km) {
+      var t = (clamped - a.km) / (b.km - a.km);
+      return [a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t];
+    }
+  }
+  var last = NODES[NODES.length - 1];
+  return [last.lat, last.lon];
+}
+
+function getPipelinePointAtKm(km) {
+  var clamped = Math.max(0, Math.min(CORRIDOR_KM, km));
+  for (var i = 0; i < NODES.length - 1; i++) {
+    var a = NODES[i], b = NODES[i + 1];
+    if (clamped >= a.km && clamped <= b.km) {
+      var t = (clamped - a.km) / (b.km - a.km);
+      var va = latLonToScene(a.lat, a.lon, a.elevM);
+      var vb = latLonToScene(b.lat, b.lon, b.elevM);
+      return new THREE.Vector3().lerpVectors(va, vb, t);
+    }
+  }
+  var last = NODES[NODES.length - 1];
+  return latLonToScene(last.lat, last.lon, last.elevM);
+}
+
+// =========================================================================
+// 2. HYDRO-BAYESIAN KERNEL (250-PARTICLE SIR FILTER)
+// =========================================================================
+function HydroBayesianKernel(n, corridorKm) {
+  this.n = n || 250;
+  this.corridorKm = corridorKm || CORRIDOR_KM;
+  this.particles = [];
+  this.weights = [];
+  this.history = [10000];
+  this.reset();
+}
+
+HydroBayesianKernel.prototype.reset = function() {
+  this.particles = [];
+  this.weights = [];
+  for (var i = 0; i < this.n; i++) {
+    this.particles.push(Math.random() * this.corridorKm);
+    this.weights.push(1 / this.n);
+  }
+  this.history = [10000];
+};
+
+HydroBayesianKernel.prototype.step = function(observedKm, sigmaKm) {
+  var sig = sigmaKm || 0.85;
+  var raw = [];
+  var total = 0;
+  for (var i = 0; i < this.n; i++) {
+    var d = Math.abs(this.particles[i] - observedKm);
+    var g = Math.exp(-(d * d) / (2 * sig * sig));
+    var a = Math.exp(-d / 0.65);
+    var w = Math.max(0.65 * g + 0.35 * a, 1e-12);
+    raw.push(w);
+    total += w;
+  }
+  for (var j = 0; j < this.n; j++) {
+    this.weights[j] = raw[j] / total;
+  }
+  var mean = 0;
+  for (var k = 0; k < this.n; k++) {
+    mean += this.particles[k] * this.weights[k];
+  }
+  var variance = 0;
+  for (var m = 0; m < this.n; m++) {
+    var diff = this.particles[m] - mean;
+    variance += this.weights[m] * diff * diff;
+  }
+  var r95 = Math.max(165, Math.min(10000, 1.96 * Math.sqrt(variance) * 1000));
+
+  // Systematic resampling
+  var cumsum = [];
+  var c = 0;
+  for (var s = 0; s < this.n; s++) {
+    c += this.weights[s];
+    cumsum.push(c);
+  }
+  var newP = [];
+  var idx = 0;
+  for (var p = 0; p < this.n; p++) {
+    var pos = (Math.random() + p) / this.n;
+    while (pos > cumsum[idx] && idx < this.n - 1) idx++;
+    var jitter = (Math.random() - 0.5) * 0.16;
+    newP.push(Math.min(Math.max(this.particles[idx] + jitter, 0), this.corridorKm));
+  }
+  this.particles = newP;
+  this.weights = [];
+  for (var u = 0; u < this.n; u++) this.weights.push(1 / this.n);
+  this.history.push(r95);
+  if (this.history.length > 24) this.history.shift();
+  return { est_km: Number(mean.toFixed(2)), r95_m: Number(r95.toFixed(1)) };
+};
+
+// =========================================================================
+// 3. WORM SHA-256 HASH CHAIN & MERKLE ROOT
+// =========================================================================
+async function sha256Hex(str) {
+  if (window.crypto && window.crypto.subtle) {
+    var buf = new TextEncoder().encode(str);
+    var hash = await window.crypto.subtle.digest('SHA-256', buf);
+    var arr = Array.from(new Uint8Array(hash));
+    return arr.map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+  var h = 0x811c9dc5;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(64, '0');
+}
+
+async function computeMerkleRoot(hashes) {
+  if (!hashes || hashes.length === 0) return GENESIS_HASH;
+  var layer = hashes.slice();
+  while (layer.length > 1) {
+    var next = [];
+    for (var i = 0; i < layer.length; i += 2) {
+      var left = layer[i];
+      var right = (i + 1 < layer.length) ? layer[i + 1] : left;
+      next.push(await sha256Hex(left + right));
+    }
+    layer = next;
+  }
+  return layer[0];
+}
+
+function WormChain() {
+  this.entries = [];
+  this.seq = 0;
+  this.head = GENESIS_HASH;
+  this.merkleRoot = GENESIS_HASH;
+}
+
+WormChain.prototype.loadEntries = async function(entries) {
+  this.entries = Array.isArray(entries) ? entries.slice(-120) : [];
+  this.seq = this.entries.length ? this.entries[this.entries.length - 1].seq : 0;
+  this.head = this.entries.length ? this.entries[this.entries.length - 1].hash : GENESIS_HASH;
+  this.merkleRoot = await computeMerkleRoot(this.entries.map(function(e) { return e.hash; }));
+};
+
+WormChain.prototype.append = async function(corridorState, epistemic, note, payload) {
+  this.seq += 1;
+  var ts = Math.floor(Date.now() / 1000);
+  var canonical = `${this.seq}|${ts}|${corridorState}|${epistemic}|${this.head}|${note}`;
+  var hash = await sha256Hex(canonical);
+  var entry = {
+    seq: this.seq,
+    ts: ts,
+    state: corridorState,
+    epistemic: epistemic,
+    prev_hash: this.head,
+    hash: hash,
+    note: note,
+    payload: payload || {}
+  };
+  this.entries.push(entry);
+  if (this.entries.length > 120) this.entries = this.entries.slice(-120);
+  this.head = hash;
+  this.merkleRoot = await computeMerkleRoot(this.entries.map(function(e) { return e.hash; }));
+  return entry;
+};
+
+WormChain.prototype.exportJsonl = function() {
+  return this.entries.map(function(e) { return JSON.stringify(e); }).join('\n');
+};
+
+WormChain.prototype.reset = function() {
+  this.entries = [];
+  this.seq = 0;
+  this.head = GENESIS_HASH;
+  this.merkleRoot = GENESIS_HASH;
+};
+
+// =========================================================================
+// 4. APPLICATION STATE
+// =========================================================================
+var hbk = new HydroBayesianKernel(250, CORRIDOR_KM);
+var worm = new WormChain();
+
+var state = {
+  corridor_state: 'SENSOR_ABSENT',
+  epistemic: 'UNDEFINED',
+  source: 'UNVERIFIED',
+  pressure_bar: null,
+  flow_ls: null,
+  temp_c: null,
+  est_leak_km: null,
+  r95_m: 10000,
+  faultType: 'nominal',
+  leakRateLs: 6.5,
+  faultKm: 6.10,
+  sensors: { P: true, F: true, A: true, T: true },
+  droppedNodes: {},
+  witnessPackets: {},
+  selectedNode: 'N3',
+  activeTab: 'c2',
+  // HUD panels ALWAYS boot visible so user is never trapped
+  drawerOpen: true,
+  inspectorOpen: true,
+  cleanView: false,
+  buildingExag: 1.0,
+  camera: {
+    azimuthDeg: 214.0,
+    elevationDeg: 34.0,
+    distance: 138.0,
+    targetX: 0,
+    targetY: 5,
+    targetZ: 0
+  }
+};
+
+// =========================================================================
+// 5. PERSISTENCE VIA GEMINI NOTEBOOK SHIM API
+// =========================================================================
+async function persistAppState() {
+  if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== 'function') return;
+  try {
+    await window.notebookAppApi.setAppState({
+      corridor_state: state.corridor_state,
+      epistemic: state.epistemic,
+      source: state.source,
+      pressure_bar: state.pressure_bar,
+      flow_ls: state.flow_ls,
+      temp_c: state.temp_c,
+      est_leak_km: state.est_leak_km,
+      r95_m: state.r95_m,
+      faultType: state.faultType,
+      leakRateLs: state.leakRateLs,
+      faultKm: state.faultKm,
+      sensors: state.sensors,
+      droppedNodes: state.droppedNodes,
+      selectedNode: state.selectedNode,
+      activeTab: state.activeTab,
+      buildingExag: state.buildingExag,
+      camera: state.camera,
+      hbkHistory: hbk.history,
+      wormEntries: worm.entries.slice(-30)
+    });
+  } catch (e) {
+    // Non-fatal in preview environments without backend
+  }
+}
+
+async function restoreAppState() {
+  if (!window.notebookAppApi || typeof window.notebookAppApi.getAppState !== 'function') return;
+  try {
+    var saved = await window.notebookAppApi.getAppState();
+    if (!saved) return;
+    if (saved.corridor_state) state.corridor_state = saved.corridor_state;
+    if (saved.epistemic) state.epistemic = saved.epistemic;
+    if (saved.source) state.source = saved.source;
+    if (typeof saved.pressure_bar === 'number' || saved.pressure_bar === null) state.pressure_bar = saved.pressure_bar;
+    if (typeof saved.flow_ls === 'number' || saved.flow_ls === null) state.flow_ls = saved.flow_ls;
+    if (typeof saved.temp_c === 'number' || saved.temp_c === null) state.temp_c = saved.temp_c;
+    if (typeof saved.est_leak_km === 'number' || saved.est_leak_km === null) state.est_leak_km = saved.est_leak_km;
+    if (typeof saved.r95_m === 'number') state.r95_m = saved.r95_m;
+    if (saved.faultType) state.faultType = saved.faultType;
+    if (typeof saved.leakRateLs === 'number') state.leakRateLs = saved.leakRateLs;
+    if (typeof saved.faultKm === 'number') state.faultKm = saved.faultKm;
+    if (saved.sensors) state.sensors = Object.assign({ P: true, F: true, A: true, T: true }, saved.sensors);
+    if (saved.droppedNodes) state.droppedNodes = saved.droppedNodes;
+    if (saved.selectedNode) state.selectedNode = saved.selectedNode;
+    if (saved.activeTab) state.activeTab = saved.activeTab;
+    if (typeof saved.buildingExag === 'number') state.buildingExag = saved.buildingExag;
+    if (saved.camera) state.camera = Object.assign(state.camera, saved.camera);
+    if (Array.isArray(saved.hbkHistory) && saved.hbkHistory.length) hbk.history = saved.hbkHistory;
+    if (Array.isArray(saved.wormEntries)) await worm.loadEntries(saved.wormEntries);
+
+    // Boot policy: NEVER restore hudVisible:false or cleanView:true
+    state.drawerOpen = true;
+    state.inspectorOpen = true;
+    state.cleanView = false;
+  } catch (e) {
+    // Ignore restore failure and boot cleanly
+  }
+}
+
+// =========================================================================
+// 6. THREE.JS 3D GQEBERHA SPATIAL ENGINE
+// =========================================================================
+var scene, camera, renderer, groundGrid, groundPlane;
+var buildingMeshes = [];
+var nodeMeshes = [];
+var pipeSegments = [];
+var flowParticles = [];
+var hbkParticleCloud = null;
+var hbkRingMesh = null;
+var faultPlumePoints = null;
+var faultMarkerMesh = null;
+var hoverRaycaster = null;
+var activePointers = new Map();
+var lastPinchDist = null;
+var lastSinglePos = null;
+var pointerDownPos = null;
+
+function initThreeScene() {
+  var container = document.getElementById('map-stage');
+  if (!container || typeof THREE === 'undefined') return;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0c1214);
+  scene.fog = new THREE.FogExp2(0x0c1214, 0.0028);
+
+  var w = container.clientWidth || window.innerWidth;
+  var h = container.clientHeight || window.innerHeight;
+  camera = new THREE.PerspectiveCamera(45, w / h, 0.5, 1200);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  hoverRaycaster = new THREE.Raycaster();
+
+  // Lighting rig
+  var hemi = new THREE.HemisphereLight(0xc7f0f7, 0x0c1214, 0.85);
+  scene.add(hemi);
+
+  var sun = new THREE.DirectionalLight(0xedf3f5, 1.35);
+  sun.position.set(90, 140, 80);
+  sun.castShadow = true;
+  sun.shadow.mapSize.width = 1024;
+  sun.shadow.mapSize.height = 1024;
+  sun.shadow.camera.left = -160;
+  sun.shadow.camera.right = 160;
+  sun.shadow.camera.top = 160;
+  sun.shadow.camera.bottom = -160;
+  scene.add(sun);
+
+  var rim = new THREE.DirectionalLight(0x63c7d6, 0.65);
+  rim.position.set(-100, 40, -110);
+  scene.add(rim);
+
+  // Geodetic ground plane & 1km coordinate grid
+  var groundGeo = new THREE.PlaneGeometry(520, 520);
+  var groundMat = new THREE.MeshStandardMaterial({
+    color: 0x0e1619,
+    roughness: 0.92,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.94
+  });
+  groundPlane = new THREE.Mesh(groundGeo, groundMat);
+  groundPlane.rotation.x = -Math.PI / 2;
+  groundPlane.receiveShadow = true;
+  scene.add(groundPlane);
+
+  groundGrid = new THREE.GridHelper(520, 52, 0x2a414a, 0x16242a);
+  groundGrid.position.y = 0.08;
+  scene.add(groundGrid);
+
+  // Algoa Bay eastern shoreline indicator strip (real Gqeberha coastal boundary east of lon 25.624)
+  var bayShape = new THREE.Shape();
+  var coastPts = [
+    latLonToScene(-33.978, 25.626, 0),
+    latLonToScene(-33.962, 25.627, 0),
+    latLonToScene(-33.940, 25.619, 0),
+    latLonToScene(-33.915, 25.612, 0),
+    latLonToScene(-33.888, 25.620, 0),
+    latLonToScene(-33.860, 25.635, 0),
+    latLonToScene(-33.860, 25.720, 0),
+    latLonToScene(-33.978, 25.720, 0)
+  ];
+  bayShape.moveTo(coastPts[0].x, -coastPts[0].z);
+  for (var c = 1; c < coastPts.length; c++) {
+    bayShape.lineTo(coastPts[c].x, -coastPts[c].z);
+  }
+  bayShape.closePath();
+  var bayGeo = new THREE.ShapeGeometry(bayShape);
+  var bayMat = new THREE.MeshStandardMaterial({
+    color: 0x0b222b,
+    roughness: 0.4,
+    metalness: 0.3,
+    transparent: true,
+    opacity: 0.72
+  });
+  var bayMesh = new THREE.Mesh(bayGeo, bayMat);
+  bayMesh.rotation.x = -Math.PI / 2;
+  bayMesh.position.y = 0.14;
+  scene.add(bayMesh);
+
+  buildGqeberhaBuildings();
+  buildCorridorAndNodes();
+  buildHbkAndFaultLayers();
+
+  updateCameraOrbit();
+  bindViewportPointers(container);
+
+  window.addEventListener('resize', handleResize);
+  animateLoop(0);
+}
+
+function buildGqeberhaBuildings() {
+  buildingMeshes = [];
+  var categoryColors = {
+    heritage: 0x2c4752,
+    commercial: 0x223942,
+    campus: 0x294c48,
+    industrial: 0x1e3038,
+    residential: 0x1a282e
+  };
+
+  // Landmark structures with exact attributes
+  LANDMARKS.forEach(function(lm) {
+    var pos = latLonToScene(lm.lat, lm.lon, 0);
+    var h = lm.heightM * ELEV_SCALE;
+    var w = lm.w * 0.14;
+    var d = lm.d * 0.14;
+    var geo = new THREE.BoxGeometry(w, h, d);
+    var mat = new THREE.MeshStandardMaterial({
+      color: categoryColors[lm.category] || 0x223942,
+      roughness: 0.65,
+      metalness: 0.25
+    });
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(pos.x, h / 2, pos.z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData = {
+      pickType: 'building',
+      id: lm.id,
+      name: lm.name,
+      precinct: lm.precinct,
+      category: lm.category,
+      heightM: lm.heightM,
+      levels: lm.levels,
+      baseHeight: h
+    };
+    scene.add(mesh);
+    buildingMeshes.push(mesh);
+  });
+
+  // Procedural precinct urban massing blocks along the 5 corridor zones
+  var rng = mulberry32(202607);
+  var zones = [
+    { name: `Central / Donkin`, cat: `commercial`, node: NODES[0], count: 28, spread: 16, minH: 8, maxH: 34 },
+    { name: `Richmond Hill`, cat: `residential`, node: NODES[1], count: 24, spread: 15, minH: 5, maxH: 15 },
+    { name: `Neave / Korsten`, cat: `industrial`, node: NODES[2], count: 26, spread: 18, minH: 7, maxH: 18 },
+    { name: `Struandale South`, cat: `industrial`, node: NODES[3], count: 20, spread: 17, minH: 6, maxH: 16 },
+    { name: `Struandale Industrial`, cat: `industrial`, node: NODES[4], count: 22, spread: 20, minH: 8, maxH: 20 }
+  ];
+
+  var idx = 13;
+  zones.forEach(function(z) {
+    var anchor = latLonToScene(z.node.lat, z.node.lon, 0);
+    for (var i = 0; i < z.count; i++) {
+      var angle = rng() * Math.PI * 2;
+      var dist = 3.5 + rng() * z.spread;
+      var bx = anchor.x + Math.cos(angle) * dist;
+      var bz = anchor.z + Math.sin(angle) * dist;
+      var heightM = Math.round(z.minH + rng() * (z.maxH - z.minH));
+      var levels = Math.max(1, Math.round(heightM / 3.2));
+      var h = heightM * ELEV_SCALE;
+      var w = (z.cat === 'industrial' ? 2.4 : 1.4) + rng() * 2.2;
+      var d = (z.cat === 'industrial' ? 2.2 : 1.3) + rng() * 2.0;
+
+      var geo = new THREE.BoxGeometry(w, h, d);
+      var mat = new THREE.MeshStandardMaterial({
+        color: categoryColors[z.cat] || 0x1c2a30,
+        roughness: 0.72,
+        metalness: 0.2
+      });
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(bx, h / 2, bz);
+      mesh.rotation.y = (rng() - 0.5) * 0.4;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData = {
+        pickType: 'building',
+        id: 'BLDG-' + String(idx++).padStart(3, '0'),
+        name: z.name + ` Massing Block`,
+        precinct: z.name,
+        category: z.cat,
+        heightM: heightM,
+        levels: levels,
+        baseHeight: h
+      };
+      scene.add(mesh);
+      buildingMeshes.push(mesh);
+    }
+  });
+
+  var cntEl = document.getElementById('data-bldg-count');
+  if (cntEl) cntEl.textContent = String(buildingMeshes.length);
+}
+
+function buildCorridorAndNodes() {
+  var nodePositions = NODES.map(function(n) {
+    return latLonToScene(n.lat, n.lon, n.elevM);
+  });
+
+  // High-opacity PVC pipeline vector splines
+  pipeSegments = [];
+  for (var i = 0; i < nodePositions.length - 1; i++) {
+    var start = nodePositions[i];
+    var end = nodePositions[i + 1];
+    var dir = new THREE.Vector3().subVectors(end, start);
+    var len = dir.length();
+    var mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+
+    var coreGeo = new THREE.CylinderGeometry(0.52, 0.52, len, 18, 1);
+    var coreMat = new THREE.MeshStandardMaterial({
+      color: 0x63c7d6,
+      emissive: 0x163840,
+      emissiveIntensity: 0.65,
+      roughness: 0.35,
+      metalness: 0.25,
+      transparent: true,
+      opacity: 0.96
+    });
+    var cyl = new THREE.Mesh(coreGeo, coreMat);
+    cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    cyl.position.copy(mid);
+    cyl.castShadow = true;
+    scene.add(cyl);
+
+    var glowGeo = new THREE.CylinderGeometry(0.95, 0.95, len, 14, 1);
+    var glowMat = new THREE.MeshBasicMaterial({
+      color: 0x63c7d6,
+      transparent: true,
+      opacity: 0.22
+    });
+    var glow = new THREE.Mesh(glowGeo, glowMat);
+    glow.quaternion.copy(cyl.quaternion);
+    glow.position.copy(mid);
+    scene.add(glow);
+
+    pipeSegments.push({ core: cyl, glow: glow, startNode: i, endNode: i + 1 });
+  }
+
+  // Flow particles along corridor
+  flowParticles = [];
+  var pGeo = new THREE.SphereGeometry(0.32, 8, 8);
+  for (var segIdx = 0; segIdx < nodePositions.length - 1; segIdx++) {
+    for (var k = 0; k < 10; k++) {
+      var pMat = new THREE.MeshBasicMaterial({ color: 0xc7f0f7, transparent: true, opacity: 0.9 });
+      var sp = new THREE.Mesh(pGeo, pMat);
+      var t = k / 10;
+      sp.position.lerpVectors(nodePositions[segIdx], nodePositions[segIdx + 1], t);
+      sp.userData = { seg: segIdx, t: t, speed: 0.16 + (k % 3) * 0.03 };
+      scene.add(sp);
+      flowParticles.push(sp);
+    }
+  }
+
+  // Telemetry Node Markers N1-N5
+  nodeMeshes = [];
+  NODES.forEach(function(n, idx) {
+    var pos = nodePositions[idx];
+    var sGeo = new THREE.SphereGeometry(1.45, 24, 24);
+    var sMat = new THREE.MeshStandardMaterial({
+      color: 0x87d69b,
+      emissive: 0x87d69b,
+      emissiveIntensity: 0.45,
+      roughness: 0.3,
+      metalness: 0.35
+    });
+    var sphere = new THREE.Mesh(sGeo, sMat);
+    sphere.position.copy(pos);
+    sphere.castShadow = true;
+    sphere.userData = { pickType: 'node', nodeIndex: idx, id: n.id, name: n.name, km: n.km };
+    scene.add(sphere);
+    nodeMeshes.push(sphere);
+
+    // Base plinth pylon down to ground level
+    var pylonGeo = new THREE.CylinderGeometry(0.25, 0.35, pos.y, 10);
+    var pylonMat = new THREE.MeshStandardMaterial({ color: 0x38515c, roughness: 0.7 });
+    var pylon = new THREE.Mesh(pylonGeo, pylonMat);
+    pylon.position.set(pos.x, pos.y / 2, pos.z);
+    scene.add(pylon);
+
+    // Halo ring
+    var ringGeo = new THREE.RingGeometry(1.9, 2.3, 32);
+    var ringMat = new THREE.MeshBasicMaterial({ color: 0x63c7d6, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+    var ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pos.x, 0.22, pos.z);
+    scene.add(ring);
+  });
+}
+
+function buildHbkAndFaultLayers() {
+  // 250-particle HBK SIR point cloud
+  var hbkGeo = new THREE.BufferGeometry();
+  var hbkPos = new Float32Array(250 * 3);
+  hbkGeo.setAttribute('position', new THREE.BufferAttribute(hbkPos, 3));
+  var hbkMat = new THREE.PointsMaterial({
+    color: 0xe8b954,
+    size: 1.6,
+    transparent: true,
+    opacity: 0.82
+  });
+  hbkParticleCloud = new THREE.Points(hbkGeo, hbkMat);
+  hbkParticleCloud.visible = false;
+  scene.add(hbkParticleCloud);
+
+  // Ground uncertainty r95 ring
+  var ringGeo = new THREE.RingGeometry(0.94, 1.0, 64);
+  var ringMat = new THREE.MeshBasicMaterial({
+    color: 0xe8b954,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.75
+  });
+  hbkRingMesh = new THREE.Mesh(ringGeo, ringMat);
+  hbkRingMesh.rotation.x = -Math.PI / 2;
+  hbkRingMesh.position.y = 0.28;
+  hbkRingMesh.visible = false;
+  scene.add(hbkRingMesh);
+
+  // Fault marker sphere
+  var fmGeo = new THREE.SphereGeometry(1.15, 16, 16);
+  var fmMat = new THREE.MeshStandardMaterial({
+    color: 0xf27474,
+    emissive: 0xf27474,
+    emissiveIntensity: 0.9,
+    transparent: true,
+    opacity: 0.9
+  });
+  faultMarkerMesh = new THREE.Mesh(fmGeo, fmMat);
+  faultMarkerMesh.visible = false;
+  scene.add(faultMarkerMesh);
+
+  // Hydraulic burst plume
+  var plumeCount = 120;
+  var pGeo = new THREE.BufferGeometry();
+  var pPos = new Float32Array(plumeCount * 3);
+  var pVel = [];
+  for (var i = 0; i < plumeCount; i++) {
+    pVel.push({
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: 0.35 + Math.random() * 0.95,
+      vz: (Math.random() - 0.5) * 0.45
+    });
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  var pMat = new THREE.PointsMaterial({
+    color: 0x63c7d6,
+    size: 1.15,
+    transparent: true,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  faultPlumePoints = new THREE.Points(pGeo, pMat);
+  faultPlumePoints.userData = { velocities: pVel, count: plumeCount };
+  faultPlumePoints.visible = false;
+  scene.add(faultPlumePoints);
+}
+
+// =========================================================================
+// 7. CAMERA ORBIT (360° AZIMUTH, -88° TO +88° POLE-TO-POLE) & PINCH ZOOM
+// =========================================================================
+function updateCameraOrbit() {
+  if (!camera) return;
+  var azRad = (state.camera.azimuthDeg * Math.PI) / 180;
+  var clampedEl = Math.max(-88, Math.min(88, state.camera.elevationDeg));
+  state.camera.elevationDeg = clampedEl;
+  var elRad = (clampedEl * Math.PI) / 180;
+  var dist = Math.max(28, Math.min(280, state.camera.distance));
+  state.camera.distance = dist;
+
+  var cosEl = Math.cos(elRad);
+  var cx = state.camera.targetX + dist * cosEl * Math.sin(azRad);
+  var cy = state.camera.targetY + dist * Math.sin(elRad);
+  var cz = state.camera.targetZ + dist * cosEl * Math.cos(azRad);
+
+  camera.position.set(cx, cy, cz);
+  camera.lookAt(state.camera.targetX, state.camera.targetY, state.camera.targetZ);
+
+  // Sub-surface transparency when inspecting below ground (-88° to 0°)
+  if (groundPlane && groundPlane.material) {
+    groundPlane.material.opacity = clampedEl < 0 ? 0.32 : 0.94;
+  }
+
+  var azNorm = ((state.camera.azimuthDeg % 360) + 360) % 360;
+  var elStr = (clampedEl >= 0 ? '+' : '') + clampedEl.toFixed(1) + '°';
+  var azEl = document.getElementById('hud-az');
+  var elEl = document.getElementById('hud-el');
+  var vAz = document.getElementById('val-az');
+  var vEl = document.getElementById('val-el');
+  var sAz = document.getElementById('slider-az');
+  var sEl = document.getElementById('slider-el');
+  if (azEl) azEl.textContent = azNorm.toFixed(1) + '°';
+  if (elEl) elEl.textContent = elStr;
+  if (vAz) vAz.textContent = azNorm.toFixed(1) + '°';
+  if (vEl) vEl.textContent = elStr;
+  if (sAz) sAz.value = azNorm;
+  if (sEl) sEl.value = clampedEl;
+}
+
+function syncCameraFromSliders() {
+  var sAz = document.getElementById('slider-az');
+  var sEl = document.getElementById('slider-el');
+  if (sAz) state.camera.azimuthDeg = parseFloat(sAz.value);
+  if (sEl) state.camera.elevationDeg = parseFloat(sEl.value);
+  updateCameraOrbit();
+  persistAppState();
+}
+
+function resetCameraView() {
+  state.camera.azimuthDeg = 214.0;
+  state.camera.elevationDeg = 34.0;
+  state.camera.distance = 138.0;
+  state.camera.targetX = 0;
+  state.camera.targetY = 5;
+  state.camera.targetZ = 0;
+  updateCameraOrbit();
+  persistAppState();
+}
+
+function setBuildingExaggeration(val) {
+  var scale = Math.max(0.5, Math.min(2.5, parseFloat(val) || 1.0));
+  state.buildingExag = scale;
+  var lbl = document.getElementById('val-exag');
+  if (lbl) lbl.textContent = scale.toFixed(1) + '×';
+  buildingMeshes.forEach(function(m) {
+    m.scale.y = scale;
+    m.position.y = (m.userData.baseHeight * scale) / 2;
+  });
+  persistAppState();
+}
+
+function bindViewportPointers(container) {
+  container.addEventListener('pointerdown', function(e) {
+    if (e.target !== renderer.domElement) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointerDownPos = { x: e.clientX, y: e.clientY, time: performance.now() };
+    if (activePointers.size === 1) {
+      lastSinglePos = { x: e.clientX, y: e.clientY };
+      lastPinchDist = null;
+    } else if (activePointers.size === 2) {
+      var pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      lastSinglePos = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    }
+    hideTooltip();
+  });
+
+  container.addEventListener('pointermove', function(e) {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        // Two-finger pinch zoom + pan
+        var pts = Array.from(activePointers.values());
+        var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        var midX = (pts[0].x + pts[1].x) / 2;
+        var midY = (pts[0].y + pts[1].y) / 2;
+        if (lastPinchDist !== null && dist > 1) {
+          var ratio = lastPinchDist / dist;
+          state.camera.distance = Math.max(28, Math.min(280, state.camera.distance * ratio));
+        }
+        if (lastSinglePos !== null) {
+          var panScale = state.camera.distance * 0.0022;
+          var az = (state.camera.azimuthDeg * Math.PI) / 180;
+          var dx = midX - lastSinglePos.x;
+          var dy = midY - lastSinglePos.y;
+          state.camera.targetX -= (dx * Math.cos(az) + dy * Math.sin(az)) * panScale;
+          state.camera.targetZ -= (-dx * Math.sin(az) + dy * Math.cos(az)) * panScale;
+        }
+        lastPinchDist = dist;
+        lastSinglePos = { x: midX, y: midY };
+        updateCameraOrbit();
+        return;
+      }
+
+      if (activePointers.size === 1 && lastSinglePos) {
+        var dx1 = e.clientX - lastSinglePos.x;
+        var dy1 = e.clientY - lastSinglePos.y;
+        if (e.shiftKey || e.buttons === 2) {
+          var pScale = state.camera.distance * 0.0022;
+          var azR = (state.camera.azimuthDeg * Math.PI) / 180;
+          state.camera.targetX -= (dx1 * Math.cos(azR) + dy1 * Math.sin(azR)) * pScale;
+          state.camera.targetZ -= (-dx1 * Math.sin(azR) + dy1 * Math.cos(azR)) * pScale;
+        } else {
+          state.camera.azimuthDeg = ((state.camera.azimuthDeg - dx1 * 0.35) % 360 + 360) % 360;
+          state.camera.elevationDeg = Math.max(-88, Math.min(88, state.camera.elevationDeg + dy1 * 0.32));
+        }
+        lastSinglePos = { x: e.clientX, y: e.clientY };
+        updateCameraOrbit();
+        return;
+      }
+    }
+
+    // Hover picking gated strictly with elementFromPoint
+    handleHoverPicking(e);
+  });
+
+  function clearPointer(e) {
+    if (activePointers.size === 1 && pointerDownPos) {
+      var moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moved < 6 && performance.now() - pointerDownPos.time < 320) {
+        handleCanvasClick(e);
+      }
+    }
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 1) {
+      var rem = Array.from(activePointers.values())[0];
+      lastSinglePos = { x: rem.x, y: rem.y };
+      lastPinchDist = null;
+    } else if (activePointers.size === 0) {
+      lastSinglePos = null;
+      lastPinchDist = null;
+      pointerDownPos = null;
+      persistAppState();
+    }
+  }
+
+  container.addEventListener('pointerup', clearPointer);
+  container.addEventListener('pointercancel', clearPointer);
+  container.addEventListener('pointerleave', function() { hideTooltip(); });
+
+  container.addEventListener('wheel', function(e) {
+    if (document.elementFromPoint(e.clientX, e.clientY) !== renderer.domElement) return;
+    e.preventDefault();
+    var factor = e.deltaY > 0 ? 1.08 : 0.92;
+    state.camera.distance = Math.max(28, Math.min(280, state.camera.distance * factor));
+    updateCameraOrbit();
+    persistAppState();
+  }, { passive: false });
+
+  container.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+}
+
+function handleHoverPicking(e) {
+  if (!renderer || !camera || !hoverRaycaster) return;
+  // Gate hover picking so HUD overlays never trigger tooltips
+  var topEl = document.elementFromPoint(e.clientX, e.clientY);
+  if (topEl !== renderer.domElement) {
+    hideTooltip();
+    return;
+  }
+  var rect = renderer.domElement.getBoundingClientRect();
+  var ndc = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  hoverRaycaster.setFromCamera(ndc, camera);
+
+  var nodeHits = hoverRaycaster.intersectObjects(nodeMeshes, false);
+  if (nodeHits.length > 0) {
+    var ud = nodeHits[0].object.userData;
+    var tele = computeCorridorTelemetry()[ud.nodeIndex];
+    var pTxt = tele.dropped ? 'SENSOR_ABSENT' : tele.p.toFixed(2) + ' bar · ' + tele.f.toFixed(1) + ' L/s';
+    showTooltip(e.clientX, e.clientY, ud.id + ' · ' + ud.name, `Chainage: ${ud.km.toFixed(2)} km | ${pTxt}`);
+    return;
+  }
+
+  var bldgHits = hoverRaycaster.intersectObjects(buildingMeshes, false);
+  if (bldgHits.length > 0) {
+    var bd = bldgHits[0].object.userData;
+    showTooltip(e.clientX, e.clientY, bd.name, `${bd.precinct} · ${bd.heightM} m (${bd.levels} levels) · ${bd.category}`);
+    return;
+  }
+
+  hideTooltip();
+}
+
+function handleCanvasClick(e) {
+  if (!renderer || !camera || !hoverRaycaster) return;
+  if (document.elementFromPoint(e.clientX, e.clientY) !== renderer.domElement) return;
+  var rect = renderer.domElement.getBoundingClientRect();
+  var ndc = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  hoverRaycaster.setFromCamera(ndc, camera);
+  var hits = hoverRaycaster.intersectObjects(nodeMeshes, false);
+  if (hits.length > 0) {
+    focusNode(hits[0].object.userData.id);
+  }
+}
+
+function showTooltip(x, y, title, body) {
+  var tip = document.getElementById('map-tooltip');
+  var tTitle = document.getElementById('tooltip-title');
+  var tBody = document.getElementById('tooltip-body');
+  if (!tip || !tTitle || !tBody) return;
+  tTitle.textContent = title;
+  tBody.textContent = body;
+  tip.style.left = Math.min(x, window.innerWidth - 270) + 'px';
+  tip.style.top = Math.min(y, window.innerHeight - 90) + 'px';
+  tip.classList.add('is-visible');
+}
+
+function hideTooltip() {
+  var tip = document.getElementById('map-tooltip');
+  if (tip) tip.classList.remove('is-visible');
+}
+
+function handleResize() {
+  var container = document.getElementById('map-stage');
+  if (!container || !renderer || !camera) return;
+  var w = container.clientWidth || window.innerWidth;
+  var h = container.clientHeight || window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+// =========================================================================
+// 8. HYDRAULIC TELEMETRY & 3D VISUAL SYNC (NO-PRIMITIVES ENFORCED)
+// =========================================================================
+function computeCorridorTelemetry() {
+  var isGlobalAbsent = state.corridor_state === 'SENSOR_ABSENT' || !state.sensors.P || !state.sensors.F || !state.sensors.A;
+  var severity = state.leakRateLs;
+  var fKm = state.faultKm;
+  var fType = state.faultType;
+
+  return NODES.map(function(node) {
+    var dropped = isGlobalAbsent || !!state.droppedNodes[node.id];
+    if (dropped) {
+      return {
+        id: node.id, name: node.name, km: node.km, elevM: node.elevM, lat: node.lat, lon: node.lon,
+        dropped: true, p: null, f: null, aFreq: null, aDb: null, t: null, status: 'SENSOR_ABSENT'
+      };
+    }
+
+    var p = node.p;
+    var f = node.f;
+    var aFreq = 0.38;
+    var aDb = -49;
+    var t = node.t;
+    var status = state.epistemic === 'UNDEFINED' ? 'CANDIDATE' : state.epistemic;
+
+    var dist = Math.abs(node.km - fKm);
+    var downstream = node.km >= fKm;
+
+    if (fType === 'leak') {
+      var pDrop = downstream ? (severity * 0.095) * Math.exp(-dist * 0.08) : (severity * 0.035) * Math.exp(-dist * 0.35);
+      p = Math.max(1.15, p - pDrop);
+      f = downstream ? Math.max(8, f - severity) : f + severity * 0.25;
+      var atten = Math.exp(-dist * 0.38);
+      aFreq = 4.6 * atten + 0.4 * (1 - atten);
+      aDb = -48 + 32 * atten * (severity / 12);
+      if (dist < 2.4) status = state.corridor_state === 'VERIFIED_LEAK' ? 'VERIFIED' : 'CANDIDATE';
+    } else if (fType === 'cavitation') {
+      var cavAtten = Math.exp(-dist * 0.45);
+      p = Math.max(1.2, p - 0.35 * cavAtten);
+      aFreq = 14.8 * cavAtten + 0.45 * (1 - cavAtten);
+      aDb = -46 + 34 * cavAtten * (severity / 14);
+      if (dist < 2.2) status = 'CANDIDATE';
+    } else if (fType === 'pressure') {
+      var headLoss = (1.6 + severity * 0.09) * (downstream ? 1.0 : 0.55);
+      p = Math.max(0.85, p - headLoss);
+      f = Math.max(14, f * (0.68 - severity * 0.01));
+      aFreq = 0.24;
+      aDb = -54;
+      if (p < 3.0) status = 'CANDIDATE';
+    }
+
+    return {
+      id: node.id, name: node.name, km: node.km, elevM: node.elevM, lat: node.lat, lon: node.lon,
+      dropped: false, p: p, f: f, aFreq: aFreq, aDb: aDb, t: t, status: status
+    };
+  });
+}
+
+function updateMapVisuals() {
+  var stage = document.getElementById('map-stage');
+  var isAbsent = state.corridor_state === 'SENSOR_ABSENT';
+  if (stage) stage.classList.toggle('is-absent', isAbsent);
+
+  if (!scene) return;
+  var tele = computeCorridorTelemetry();
+
+  var pipeColor = 0x5d7882;
+  if (state.corridor_state === 'NOMINAL') pipeColor = 0x87d69b;
+  else if (state.corridor_state === 'CANDIDATE_ANOMALY' || state.corridor_state === 'CORROBORATING') pipeColor = 0xe8b954;
+  else if (state.corridor_state === 'VERIFIED_LEAK') pipeColor = 0xf27474;
+
+  pipeSegments.forEach(function(seg, idx) {
+    var segColor = pipeColor;
+    if (!isAbsent && state.faultType === 'leak') {
+      if (state.faultKm >= NODES[idx].km && state.faultKm <= NODES[idx + 1].km) segColor = 0xf27474;
+      else if (NODES[idx].km > state.faultKm) segColor = 0xe8b954;
+    }
+    seg.core.material.color.setHex(segColor);
+    seg.core.material.emissive.setHex(segColor);
+    seg.core.material.opacity = isAbsent ? 0.42 : 0.96;
+    seg.glow.material.color.setHex(segColor);
+    seg.glow.material.opacity = isAbsent ? 0.06 : 0.24;
+  });
+
+  nodeMeshes.forEach(function(mesh, idx) {
+    var nt = tele[idx];
+    var col = 0x87d69b;
+    if (nt.dropped) col = 0x5d7882;
+    else if (state.corridor_state === 'VERIFIED_LEAK' && Math.abs(nt.km - state.faultKm) < 2.5) col = 0xf27474;
+    else if (nt.status === 'CANDIDATE' || state.corridor_state === 'CANDIDATE_ANOMALY' || state.corridor_state === 'CORROBORATING') col = 0xe8b954;
+    mesh.material.color.setHex(col);
+    mesh.material.emissive.setHex(col);
+  });
+
+  // Flow visibility obeys No-Primitives Law when SENSOR_ABSENT
+  flowParticles.forEach(function(fp) {
+    fp.visible = !isAbsent;
+  });
+
+  // HBK particle cloud & r95 ring
+  var showHbk = !isAbsent && state.est_leak_km !== null;
+  if (hbkParticleCloud) {
+    hbkParticleCloud.visible = showHbk;
+    if (showHbk) {
+      var posArr = hbkParticleCloud.geometry.attributes.position.array;
+      var jitterSpan = Math.min(8.5, state.r95_m * 0.004);
+      for (var i = 0; i < hbk.particles.length; i++) {
+        var pt = getPipelinePointAtKm(hbk.particles[i]);
+        posArr[i * 3] = pt.x + (Math.random() - 0.5) * jitterSpan;
+        posArr[i * 3 + 1] = pt.y + 0.9 + Math.random() * 1.4;
+        posArr[i * 3 + 2] = pt.z + (Math.random() - 0.5) * jitterSpan;
+      }
+      hbkParticleCloud.geometry.attributes.position.needsUpdate = true;
+      hbkParticleCloud.material.color.setHex(state.corridor_state === 'VERIFIED_LEAK' ? 0xf27474 : 0xe8b954);
+    }
+  }
+
+  if (hbkRingMesh) {
+    hbkRingMesh.visible = showHbk;
+    if (showHbk) {
+      var estPt = getPipelinePointAtKm(state.est_leak_km);
+      hbkRingMesh.position.set(estPt.x, 0.28, estPt.z);
+      var rad = Math.max(3.5, state.r95_m * 0.015);
+      hbkRingMesh.scale.set(rad, rad, 1);
+      hbkRingMesh.material.color.setHex(state.corridor_state === 'VERIFIED_LEAK' ? 0xf27474 : 0xe8b954);
+    }
+  }
+
+  var showFault = !isAbsent && (state.faultType === 'leak' || state.corridor_state === 'VERIFIED_LEAK');
+  if (faultMarkerMesh && faultPlumePoints) {
+    faultMarkerMesh.visible = showFault;
+    faultPlumePoints.visible = showFault;
+    if (showFault) {
+      var fPt = getPipelinePointAtKm(state.faultKm);
+      faultMarkerMesh.position.set(fPt.x, fPt.y + 1.1, fPt.z);
+      faultPlumePoints.position.set(fPt.x, fPt.y, fPt.z);
+    }
+  }
+}
+
+var lastAnimTime = 0;
+function animateLoop(time) {
+  requestAnimationFrame(animateLoop);
+  var dt = Math.min(0.05, (time - lastAnimTime) / 1000 || 0.016);
+  lastAnimTime = time;
+
+  if (state.corridor_state !== 'SENSOR_ABSENT') {
+    var nodePositions = NODES.map(function(n) { return latLonToScene(n.lat, n.lon, n.elevM); });
+    flowParticles.forEach(function(p) {
+      p.userData.t += p.userData.speed * dt;
+      if (p.userData.t > 1) p.userData.t -= 1;
+      p.position.lerpVectors(nodePositions[p.userData.seg], nodePositions[p.userData.seg + 1], p.userData.t);
+    });
+
+    if (faultPlumePoints && faultPlumePoints.visible) {
+      var arr = faultPlumePoints.geometry.attributes.position.array;
+      var vels = faultPlumePoints.userData.velocities;
+      var speedScale = state.leakRateLs / 6.5;
+      for (var i = 0; i < faultPlumePoints.userData.count; i++) {
+        arr[i * 3] += vels[i].vx * dt * 16 * speedScale;
+        arr[i * 3 + 1] += vels[i].vy * dt * 16 * speedScale;
+        arr[i * 3 + 2] += vels[i].vz * dt * 16 * speedScale;
+        if (arr[i * 3 + 1] > 14 * speedScale) {
+          arr[i * 3] = 0;
+          arr[i * 3 + 1] = 0;
+          arr[i * 3 + 2] = 0;
+        }
+      }
+      faultPlumePoints.geometry.attributes.position.needsUpdate = true;
+    }
+  }
+
+  if (renderer && scene && camera) {
+    renderer.render(scene, camera);
+  }
+}
+
+// =========================================================================
+// 9. FSM, BENCH INJECTION & CHANNEL DROPOUT LOGIC
+// =========================================================================
+async function ingestBenchPacket(pkt) {
+  if (pkt.state === 'SENSOR_ABSENT' || !state.sensors.P || !state.sensors.F || !state.sensors.A) {
+    state.corridor_state = 'SENSOR_ABSENT';
+    state.epistemic = 'UNDEFINED';
+    state.source = pkt.source || 'BENCH';
+    state.pressure_bar = null;
+    state.flow_ls = null;
+    state.temp_c = null;
+    state.est_leak_km = null;
+    state.r95_m = 10000;
+    await worm.append('SENSOR_ABSENT', 'UNDEFINED', `${pkt.node} reported SENSOR_ABSENT`, pkt);
+    renderAll();
+    updateMapVisuals();
+    persistAppState();
+    return;
+  }
+
+  state.witnessPackets[pkt.node] = {
+    node: pkt.node,
+    p_bar: pkt.p_bar,
+    t_c: pkt.t_c,
+    vib_events: pkt.vib_events,
+    state: pkt.state,
+    ts: Math.floor(Date.now() / 1000)
+  };
+
+  var suspects = Object.values(state.witnessPackets).filter(function(w) {
+    return w.state === 'SUSPECT' || w.state === 'FAIL';
+  });
+
+  if (suspects.length === 0) {
+    state.corridor_state = 'NOMINAL';
+    state.epistemic = 'VERIFIED';
+    state.faultType = 'nominal';
+    state.est_leak_km = null;
+    state.r95_m = 10000;
+    hbk.reset();
+  } else if (suspects.length === 1) {
+    state.corridor_state = 'CANDIDATE_ANOMALY';
+    state.epistemic = 'CANDIDATE';
+    state.faultType = 'leak';
+    var res1 = hbk.step(state.faultKm, 0.85);
+    state.est_leak_km = res1.est_km;
+    state.r95_m = res1.r95_m;
+  } else {
+    state.faultType = 'leak';
+    var res2 = hbk.step(state.faultKm, 0.24);
+    state.est_leak_km = res2.est_km;
+    state.r95_m = res2.r95_m;
+    if (res2.r95_m <= 500) {
+      state.corridor_state = 'VERIFIED_LEAK';
+      state.epistemic = 'VERIFIED';
+    } else {
+      state.corridor_state = 'CORROBORATING';
+      state.epistemic = 'CANDIDATE';
+    }
+  }
+
+  state.source = 'BENCH';
+  state.pressure_bar = pkt.p_bar;
+  state.flow_ls = state.corridor_state === 'NOMINAL' ? 34.0 : Math.max(12.0, 34.0 - state.leakRateLs);
+  state.temp_c = pkt.t_c;
+
+  await worm.append(state.corridor_state, state.epistemic, `${pkt.node} p=${pkt.p_bar.toFixed(2)}bar state=${pkt.state}`, pkt);
+  renderAll();
+  updateMapVisuals();
+  persistAppState();
+}
+
+function injectCustomPacket() {
+  var nodeEl = document.getElementById('inj-node');
+  var pEl = document.getElementById('inj-p');
+  var tEl = document.getElementById('inj-t');
+  var vEl = document.getElementById('inj-vib');
+  var sEl = document.getElementById('inj-state');
+  ingestBenchPacket({
+    node: nodeEl ? nodeEl.value : 'N3',
+    source: 'BENCH',
+    p_bar: pEl ? parseFloat(pEl.value) : 4.25,
+    t_c: tEl ? parseFloat(tEl.value) : 18.4,
+    vib_events: vEl ? parseInt(vEl.value, 10) : 0,
+    state: sEl ? sEl.value : 'PASS'
+  });
+}
+
+async function runSeqNominal() {
+  state.witnessPackets = {};
+  state.droppedNodes = {};
+  state.sensors = { P: true, F: true, A: true, T: true };
+  var targets = ['N1', 'N3', 'N5'];
+  for (var i = 0; i < targets.length; i++) {
+    await ingestBenchPacket({ node: targets[i], source: 'BENCH', p_bar: 4.35 - i * 0.25, t_c: 18.4, vib_events: 0, state: 'PASS' });
+  }
+}
+
+async function runSeqSuspect() {
+  state.witnessPackets = {};
+  state.droppedNodes = {};
+  state.sensors = { P: true, F: true, A: true, T: true };
+  await ingestBenchPacket({ node: 'N3', source: 'BENCH', p_bar: 3.65, t_c: 18.6, vib_events: 2, state: 'SUSPECT' });
+}
+
+async function runSeqVerifiedLeak() {
+  state.witnessPackets = {};
+  state.droppedNodes = {};
+  state.sensors = { P: true, F: true, A: true, T: true };
+  await ingestBenchPacket({ node: 'N3', source: 'BENCH', p_bar: 2.85, t_c: 18.9, vib_events: 4, state: 'FAIL' });
+  await ingestBenchPacket({ node: 'N4', source: 'BENCH', p_bar: 2.35, t_c: 19.0, vib_events: 5, state: 'FAIL' });
+  await ingestBenchPacket({ node: 'N3', source: 'BENCH', p_bar: 2.75, t_c: 19.0, vib_events: 6, state: 'FAIL' });
+}
+
+function setLeakRate(val) {
+  state.leakRateLs = parseFloat(val) || 6.5;
+  var el = document.getElementById('val-leak-rate');
+  if (el) el.textContent = state.leakRateLs.toFixed(1) + ' L/s';
+  renderAll();
+  updateMapVisuals();
+  persistAppState();
+}
+
+function setFaultKm(val) {
+  state.faultKm = parseFloat(val) || 6.1;
+  var el = document.getElementById('val-fault-km');
+  if (el) el.textContent = state.faultKm.toFixed(2) + ' km';
+  if (state.corridor_state !== 'SENSOR_ABSENT' && state.corridor_state !== 'NOMINAL') {
+    var res = hbk.step(state.faultKm, 0.35);
+    state.est_leak_km = res.est_km;
+    state.r95_m = res.r95_m;
+  }
+  renderAll();
+  updateMapVisuals();
+  persistAppState();
+}
+
+async function setFaultMode(mode) {
+  state.faultType = mode;
+  if (mode === 'nominal') {
+    await runSeqNominal();
+  } else {
+    state.sensors = { P: true, F: true, A: true, T: true };
+    state.corridor_state = mode === 'leak' ? 'CANDIDATE_ANOMALY' : 'CORROBORATING';
+    state.epistemic = 'CANDIDATE';
+    state.source = 'SIMULATED';
+    var res = hbk.step(state.faultKm, 0.45);
+    state.est_leak_km = res.est_km;
+    state.r95_m = res.r95_m;
+    state.pressure_bar = mode === 'pressure' ? 2.15 : 3.45;
+    state.flow_ls = Math.max(12, 34.0 - state.leakRateLs);
+    state.temp_c = 18.7;
+    await worm.append(state.corridor_state, state.epistemic, `Fault simulation: ${mode} at ${state.faultKm.toFixed(2)} km`, { mode: mode });
+    renderAll();
+    updateMapVisuals();
+    persistAppState();
+  }
+}
+
+async function toggleSensorChannel(ch) {
+  state.sensors[ch] = !state.sensors[ch];
+  if (!state.sensors.P || !state.sensors.F || !state.sensors.A) {
+    state.corridor_state = 'SENSOR_ABSENT';
+    state.epistemic = 'UNDEFINED';
+    state.pressure_bar = null;
+    state.flow_ls = null;
+    state.temp_c = null;
+    state.est_leak_km = null;
+    state.r95_m = 10000;
+    await worm.append('SENSOR_ABSENT', 'UNDEFINED', `Channel ${ch} dropped — No-Primitives Law enforced`);
+  } else {
+    state.corridor_state = 'NOMINAL';
+    state.epistemic = 'VERIFIED';
+    state.source = 'BENCH';
+    state.pressure_bar = 4.25;
+    state.flow_ls = 34.0;
+    state.temp_c = 18.4;
+    await worm.append('NOMINAL', 'VERIFIED', `Channel ${ch} restored — all primary channels LIVE`);
+  }
+  renderAll();
+  updateMapVisuals();
+  persistAppState();
+}
+
+async function toggleNodeDropout(nodeId) {
+  state.droppedNodes[nodeId] = !state.droppedNodes[nodeId];
+  var droppedCount = Object.values(state.droppedNodes).filter(Boolean).length;
+  if (droppedCount > 0) {
+    await worm.append(state.corridor_state, state.epistemic, `Node ${nodeId} ${state.droppedNodes[nodeId] ? 'offline' : 'restored'}`);
+  }
+  renderAll();
+  updateMapVisuals();
+  persistAppState();
+}
+
+async function resetAllState(btn) {
+  if (btn && btn.dataset.armed !== 'true') {
+    btn.dataset.armed = 'true';
+    btn.innerHTML = '<span>Confirm Reset</span>';
+    setTimeout(function() {
+      if (btn.dataset.armed === 'true') {
+        btn.dataset.armed = 'false';
+        btn.innerHTML = '<i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i><span>Reset All</span>';
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }, 3000);
+    return;
+  }
+  if (btn) {
+    btn.dataset.armed = 'false';
+    btn.innerHTML = '<i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i><span>Reset All</span>';
+    if (window.lucide) window.lucide.createIcons();
+  }
+  worm.reset();
+  hbk.reset();
+  state.corridor_state = 'SENSOR_ABSENT';
+  state.epistemic = 'UNDEFINED';
+  state.source = 'UNVERIFIED';
+  state.pressure_bar = null;
+  state.flow_ls = null;
+  state.temp_c = null;
+  state.est_leak_km = null;
+  state.r95_m = 10000;
+  state.faultType = 'nominal';
+  state.sensors = { P: true, F: true, A: true, T: true };
+  state.droppedNodes = {};
+  state.witnessPackets = {};
+  renderAll();
+  updateMapVisuals();
+  persistAppState();
+}
+
+function exportWormJsonl() {
+  var content = worm.exportJsonl() || JSON.stringify({ seq: 0, state: 'SENSOR_ABSENT', hash: GENESIS_HASH, note: 'Empty WORM ledger' });
+  var filename = `kariega_worm_${Date.now()}.jsonl`;
+  if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+    window.notebookAppApi.triggerFileDownload({
+      content: content,
+      contentType: 'text/plain',
+      encoding: 'UTF-8',
+      filename: filename
+    });
+  }
+}
+
+// =========================================================================
+// 10. HUD SLIDING PANELS, CLEAN VIEW & MOBILE DRAWER
+// =========================================================================
+function toggleDrawer(forceState) {
+  state.drawerOpen = typeof forceState === 'boolean' ? forceState : !state.drawerOpen;
+  syncHudPanels();
+}
+
+function toggleInspector(forceState) {
+  state.inspectorOpen = typeof forceState === 'boolean' ? forceState : !state.inspectorOpen;
+  syncHudPanels();
+}
+
+function enterCleanView() {
+  state.cleanView = true;
+  syncHudPanels();
+}
+
+function exitCleanView() {
+  state.cleanView = false;
+  syncHudPanels();
+}
+
+function switchMobileDrawer(mode) {
+  if (mode === 'drawer') {
+    state.drawerOpen = true;
+    state.inspectorOpen = false;
+  } else if (mode === 'inspector') {
+    state.drawerOpen = false;
+    state.inspectorOpen = true;
+  } else {
+    state.drawerOpen = false;
+    state.inspectorOpen = false;
+  }
+  var bD = document.getElementById('mob-btn-drawer');
+  var bI = document.getElementById('mob-btn-inspector');
+  var bM = document.getElementById('mob-btn-map');
+  if (bD) bD.classList.toggle('is-active', mode === 'drawer');
+  if (bI) bI.classList.toggle('is-active', mode === 'inspector');
+  if (bM) bM.classList.toggle('is-active', mode === 'map');
+  syncHudPanels();
+}
+
+function syncHudPanels() {
+  var drawer = document.getElementById('hud-drawer');
+  var inspector = document.getElementById('hud-inspector');
+  var topbar = document.getElementById('hud-topbar');
+  var bottombar = document.getElementById('hud-bottombar');
+  var reopenL = document.getElementById('reopen-left');
+  var reopenR = document.getElementById('reopen-right');
+  var exitClean = document.getElementById('btn-exit-clean');
+  var btnDrawer = document.getElementById('btn-toggle-drawer');
+  var btnInsp = document.getElementById('btn-toggle-inspector');
+
+  if (state.cleanView) {
+    if (topbar) topbar.classList.add('is-clean-hidden');
+    if (bottombar) bottombar.classList.add('is-clean-hidden');
+    if (drawer) drawer.classList.add('is-collapsed');
+    if (inspector) inspector.classList.add('is-collapsed');
+    if (reopenL) reopenL.classList.remove('is-visible');
+    if (reopenR) reopenR.classList.remove('is-visible');
+    if (exitClean) exitClean.classList.add('is-visible');
+  } else {
+    if (topbar) topbar.classList.remove('is-clean-hidden');
+    if (bottombar) bottombar.classList.remove('is-clean-hidden');
+    if (exitClean) exitClean.classList.remove('is-visible');
+
+    if (drawer) drawer.classList.toggle('is-collapsed', !state.drawerOpen);
+    if (inspector) inspector.classList.toggle('is-collapsed', !state.inspectorOpen);
+    if (reopenL) reopenL.classList.toggle('is-visible', !state.drawerOpen);
+    if (reopenR) reopenR.classList.toggle('is-visible', !state.inspectorOpen);
+    if (btnDrawer) btnDrawer.classList.toggle('is-active', state.drawerOpen);
+    if (btnInsp) btnInsp.classList.toggle('is-active', state.inspectorOpen);
+  }
+}
+
+function selectTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.classList.toggle('is-active', btn.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.tab-panel').forEach(function(panel) {
+    panel.classList.toggle('is-active', panel.dataset.panel === tabName);
+  });
+  persistAppState();
+}
+
+function focusNode(nodeId) {
+  state.selectedNode = nodeId;
+  var node = NODES.find(function(n) { return n.id === nodeId; });
+  if (node) {
+    var pt = latLonToScene(node.lat, node.lon, node.elevM);
+    state.camera.targetX = pt.x;
+    state.camera.targetY = pt.y;
+    state.camera.targetZ = pt.z;
+    state.camera.distance = Math.min(state.camera.distance, 86);
+    updateCameraOrbit();
+  }
+  renderAll();
+  persistAppState();
+}
+
+// =========================================================================
+// 11. RENDERERS
+// =========================================================================
+var STATE_COLOR_MAP = {
+  NOMINAL: 'var(--tertiary)',
+  CANDIDATE_ANOMALY: 'var(--warning)',
+  CORROBORATING: 'var(--primary)',
+  VERIFIED_LEAK: 'var(--error)',
+  SENSOR_ABSENT: 'var(--on-surface-variant)'
+};
+
+function renderAll() {
+  var isAbsent = state.corridor_state === 'SENSOR_ABSENT';
+  var tele = computeCorridorTelemetry();
+
+  // Topbar status
+  var pill = document.getElementById('top-fsm-pill');
+  var pillText = document.getElementById('top-fsm-text');
+  if (pill) pill.dataset.state = state.corridor_state;
+  if (pillText) pillText.textContent = `${state.corridor_state} · ${state.epistemic}`;
+
+  var hudWorm = document.getElementById('hud-worm-head');
+  var hudSeq = document.getElementById('hud-worm-seq');
+  if (hudWorm) hudWorm.textContent = worm.seq > 0 ? worm.head.slice(0, 8).toUpperCase() : 'GENESIS';
+  if (hudSeq) hudSeq.textContent = String(worm.seq);
+
+  // C2 Tab
+  var c2Big = document.getElementById('c2-state-big');
+  var c2Note = document.getElementById('c2-state-note');
+  if (c2Big) {
+    c2Big.textContent = state.corridor_state;
+    c2Big.style.color = STATE_COLOR_MAP[state.corridor_state] || 'var(--on-surface-variant)';
+  }
+  if (c2Note) {
+    if (isAbsent) c2Note.textContent = 'Awaiting hardware packet (No-Primitives Law enforced)';
+    else if (state.corridor_state === 'VERIFIED_LEAK') c2Note.textContent = `2+ witnesses corroborated · r95 = ${state.r95_m} m`;
+    else if (state.corridor_state === 'CANDIDATE_ANOMALY' || state.corridor_state === 'CORROBORATING') c2Note.textContent = `Epistemic: CANDIDATE · r95 = ${state.r95_m} m`;
+    else c2Note.textContent = `Epistemic: ${state.epistemic} · steady hydraulic profile`;
+  }
+
+  var c2P = document.getElementById('c2-pressure');
+  var c2F = document.getElementById('c2-flow');
+  var c2T = document.getElementById('c2-temp');
+  var c2S = document.getElementById('c2-source');
+  if (c2P) c2P.textContent = isAbsent || state.pressure_bar === null ? '—' : state.pressure_bar.toFixed(2) + ' bar';
+  if (c2F) c2F.textContent = isAbsent || state.flow_ls === null ? '—' : state.flow_ls.toFixed(1) + ' L/s';
+  if (c2T) c2T.textContent = isAbsent || state.temp_c === null ? '—' : state.temp_c.toFixed(1) + ' °C';
+  if (c2S) c2S.textContent = state.source;
+
+  var pSub = document.getElementById('c2-pressure-sub');
+  var fSub = document.getElementById('c2-flow-sub');
+  if (pSub) pSub.textContent = isAbsent ? 'no packet' : state.source.toLowerCase();
+  if (fSub) fSub.textContent = isAbsent ? 'no packet' : state.source.toLowerCase();
+
+  // HBK Tab
+  var hbkRad = document.getElementById('hbk-radius');
+  var hbkRadNote = document.getElementById('hbk-radius-note');
+  var hbkEst = document.getElementById('hbk-est');
+  var hbkEstNote = document.getElementById('hbk-est-note');
+  if (hbkRad) hbkRad.textContent = state.r95_m.toLocaleString() + ' m';
+  if (hbkRadNote) hbkRadNote.textContent = state.r95_m <= 500 ? 'Converged ≤ 500 m' : (state.r95_m >= 10000 ? 'Baseline prior' : 'Narrowing');
+  if (hbkEst) hbkEst.textContent = state.est_leak_km === null ? 'UNDEFINED' : state.est_leak_km.toFixed(2) + ' km';
+  if (hbkEstNote) hbkEstNote.textContent = state.est_leak_km === null ? 'No active anomaly' : 'Posterior mean';
+
+  var hist = hbk.history;
+  var linePath = document.getElementById('hbk-line-path');
+  var areaPath = document.getElementById('hbk-area-path');
+  if (linePath && areaPath && hist.length >= 2) {
+    var x0 = 34, x1 = 332, y0 = 12, y1 = 84;
+    var logMax = Math.log(10000), logMin = Math.log(200);
+    var dStr = hist.map(function(v, i) {
+      var t = i / (hist.length - 1);
+      var x = x0 + (x1 - x0) * t;
+      var lv = Math.log(Math.max(v, 200));
+      var y = y1 - ((logMax - lv) / (logMax - logMin)) * (y1 - y0);
+      return (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    linePath.setAttribute('d', dStr);
+    areaPath.setAttribute('d', dStr + ` L${x1},${y1} L${x0},${y1} Z`);
+  }
+
+  ['P', 'F', 'A', 'T'].forEach(function(k) {
+    var btn = document.querySelector(`.sensor-toggle[data-sensor="${k}"]`);
+    var badge = document.getElementById('badge-' + k);
+    if (btn) btn.classList.toggle('is-offline', !state.sensors[k]);
+    if (badge) badge.textContent = state.sensors[k] ? 'LIVE' : 'OFF';
+  });
+
+  // FSM & WORM Tab
+  document.querySelectorAll('.fsm-step').forEach(function(step) {
+    step.classList.toggle('is-current', step.dataset.fsm === state.corridor_state);
+  });
+  var docBanner = document.getElementById('doctrine-banner');
+  if (docBanner) {
+    docBanner.classList.toggle('is-halt', isAbsent);
+    docBanner.innerHTML = isAbsent
+      ? '<strong>No-Primitives Law:</strong> primary telemetry absent. HBK halted. Zero fabricated geometry.'
+      : '<strong>No Invented Certainty:</strong> single-witness anomalies remain <code>CANDIDATE</code> until corroborated.';
+  }
+
+  var wSeq = document.getElementById('worm-seq-val');
+  var wHead = document.getElementById('worm-head-val');
+  var wMerkle = document.getElementById('worm-merkle-val');
+  var wInt = document.getElementById('worm-integrity-val');
+  if (wSeq) wSeq.textContent = String(worm.seq);
+  if (wHead) wHead.textContent = worm.seq > 0 ? worm.head.slice(0, 14) + '…' : 'GENESIS';
+  if (wMerkle) wMerkle.textContent = worm.seq > 0 ? worm.merkleRoot.slice(0, 14) + '…' : '00000000…';
+  if (wInt) wInt.textContent = worm.seq > 0 ? 'SHA-256 VERIFIED' : 'UNVERIFIED';
+
+  var wLog = document.getElementById('worm-log');
+  if (wLog) {
+    if (worm.entries.length === 0) {
+      wLog.innerHTML = '<div class="brand-sub">No WORM entries yet. Inject a packet or trigger a bench sequence.</div>';
+    } else {
+      wLog.innerHTML = worm.entries.slice(-8).reverse().map(function(e) {
+        return `<div class="worm-entry">
+          <div class="worm-entry-head"><span>#${e.seq} · ${e.state}</span><span>${e.epistemic}</span></div>
+          <div class="worm-entry-hash">hash: ${e.hash.slice(0, 28)}…</div>
+          <div>${e.note}</div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Data Tab table & node dropout grid
+  var tbody = document.getElementById('data-nodes-tbody');
+  if (tbody) {
+    tbody.innerHTML = tele.map(function(nt) {
+      return `<tr>
+        <td><strong>${nt.id}</strong></td>
+        <td>${nt.km.toFixed(2)}</td>
+        <td>${nt.dropped ? '—' : nt.p.toFixed(2)}</td>
+        <td>${nt.dropped ? '—' : nt.f.toFixed(1)}</td>
+        <td>${nt.dropped ? 'OFF' : state.source}</td>
+        <td>${nt.status}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  var dropGrid = document.getElementById('node-dropout-grid');
+  if (dropGrid) {
+    dropGrid.innerHTML = NODES.map(function(n) {
+      var off = !!state.droppedNodes[n.id];
+      return `<button class="sensor-toggle ${off ? 'is-offline' : ''}" type="button" onclick="toggleNodeDropout('${n.id}')">
+        <span>${n.id} · ${n.km.toFixed(1)} km</span>
+        <span class="sensor-badge">${off ? 'DROPPED' : 'LIVE'}</span>
+      </button>`;
+    }).join('');
+  }
+
+  // Right Inspector
+  var sel = tele.find(function(n) { return n.id === state.selectedNode; }) || tele[2];
+  var ik = document.getElementById('insp-kicker');
+  var it = document.getElementById('insp-title');
+  var ic = document.getElementById('insp-coords');
+  var ip = document.getElementById('insp-p');
+  var ifl = document.getElementById('insp-f');
+  var ie = document.getElementById('insp-elev');
+  var ia = document.getElementById('insp-acoustic');
+  var itmp = document.getElementById('insp-temp');
+  var iep = document.getElementById('insp-epistemic');
+  var ipr = document.getElementById('insp-provenance');
+  if (ik) ik.textContent = `CORRIDOR NODE ${sel.id}`;
+  if (it) it.textContent = sel.name;
+  if (ic) ic.textContent = `${sel.lon.toFixed(4)}°E, ${sel.lat.toFixed(4)}°S · ${sel.km.toFixed(2)} km`;
+  if (ip) ip.textContent = sel.dropped ? '—' : sel.p.toFixed(2) + ' bar';
+  if (ifl) ifl.textContent = sel.dropped ? '—' : sel.f.toFixed(1) + ' L/s';
+  if (ie) ie.textContent = sel.elevM + ' m ASL';
+  if (ia) ia.textContent = sel.dropped ? '—' : sel.aFreq.toFixed(2) + ' kHz · ' + sel.aDb.toFixed(0) + ' dB';
+  if (itmp) itmp.textContent = sel.dropped ? '—' : sel.t.toFixed(1) + ' °C';
+  if (iep) iep.textContent = state.epistemic;
+  if (ipr) ipr.textContent = sel.dropped ? 'SENSOR_ABSENT' : `${state.source} · ${sel.status}`;
+
+  // Bottom Node Strip
+  var strip = document.getElementById('node-strip');
+  if (strip) {
+    strip.innerHTML = tele.map(function(nt) {
+      var cls = 'node-pill';
+      if (nt.id === state.selectedNode) cls += ' is-active';
+      if (nt.dropped || isAbsent) cls += ' is-absent';
+      else if (state.corridor_state === 'VERIFIED_LEAK' && Math.abs(nt.km - state.faultKm) < 2.5) cls += ' is-alert';
+      else if (nt.status === 'CANDIDATE') cls += ' is-candidate';
+      return `<button class="${cls}" type="button" onclick="focusNode('${nt.id}')">
+        <span class="node-dot"></span>
+        <span>${nt.id} · ${nt.name}</span>
+      </button>`;
+    }).join('');
+  }
+}
+
+// =========================================================================
+// 12. BOOT SEQUENCE
+// =========================================================================
+async function bootApp() {
+  await restoreAppState();
+
+  // Sync sliders with restored state
+  var sLeak = document.getElementById('slider-leak-rate');
+  var vLeak = document.getElementById('val-leak-rate');
+  if (sLeak) sLeak.value = state.leakRateLs;
+  if (vLeak) vLeak.textContent = state.leakRateLs.toFixed(1) + ' L/s';
+
+  var sKm = document.getElementById('slider-fault-km');
+  var vKm = document.getElementById('val-fault-km');
+  if (sKm) sKm.value = state.faultKm;
+  if (vKm) vKm.textContent = state.faultKm.toFixed(2) + ' km';
+
+  var sExag = document.getElementById('slider-exag');
+  var vExag = document.getElementById('val-exag');
+  if (sExag) sExag.value = state.buildingExag;
+  if (vExag) vExag.textContent = state.buildingExag.toFixed(1) + '×';
+
+  initThreeScene();
+  setBuildingExaggeration(state.buildingExag);
+  selectTab(state.activeTab || 'c2');
+  syncHudPanels();
+  renderAll();
+  updateMapVisuals();
+
+  if (window.lucide) window.lucide.createIcons();
+
+  // Keyboard shortcuts: H toggles Clean View, Escape exits Clean View, R resets orbit
+  window.addEventListener('keydown', function(e) {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    if (e.key === 'h' || e.key === 'H') {
+      if (state.cleanView) exitCleanView();
+      else enterCleanView();
+    } else if (e.key === 'Escape' && state.cleanView) {
+      exitCleanView();
+    } else if (e.key === 'r' || e.key === 'R') {
+      resetCameraView();
+    }
+  });
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+    window.notebookAppApi.notifyAppReady();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootApp);
+} else {
+  bootApp();
+}
+</script>
+</body>
+</html>
